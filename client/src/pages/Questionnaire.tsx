@@ -18,11 +18,11 @@ import {
 } from "@/lib/careerAnchors";
 
 const ratingLabels = [
-  { value: 1, label: "לא מסכים בכלל" },
-  { value: 2, label: "לא מסכים" },
-  { value: 3, label: "ניטרלי" },
+  { value: 5, label: "מסכים מאוד" },
   { value: 4, label: "מסכים" },
-  { value: 5, label: "מסכים מאוד" }
+  { value: 3, label: "ניטרלי" },
+  { value: 2, label: "לא מסכים" },
+  { value: 1, label: "לא מסכים בכלל" }
 ];
 
 export default function Questionnaire() {
