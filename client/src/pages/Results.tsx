@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Home, ExternalLink, RotateCcw, Search, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
+import { Home, RotateCcw, Search, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
 import {
   Radar,
   RadarChart,
@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
   Tooltip
 } from "recharts";
-import { type QuestionnaireResult, careerAnchors, type Career } from "@/lib/careerAnchors";
+import { type QuestionnaireResult, careerAnchors } from "@/lib/careerAnchors";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
   technical: Wrench,
@@ -72,18 +72,14 @@ export default function Results() {
     setLocation('/questionnaire');
   };
   
-  const openOnetLink = (career: Career) => {
-    window.open(`https://www.onetonline.org/link/summary/${career.onetCode}`, '_blank');
-  };
-  
   return (
     <div className="min-h-screen bg-background">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/5 py-12 px-4">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/5 py-4 px-4">
         <div className="absolute top-10 right-10 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute bottom-10 left-10 w-48 h-48 bg-accent/10 rounded-full blur-3xl" />
         
         <div className="relative max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between mb-4">
             <Link href="/">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
                 <Home className="w-4 h-4" />
@@ -96,16 +92,16 @@ export default function Results() {
             </Button>
           </div>
           
-          <div className="text-center mb-8">
-            <Badge variant="secondary" className="mb-4">התוצאות שלך</Badge>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+          <div className="text-center mb-4">
+            <Badge variant="secondary" className="mb-2">התוצאות שלך</Badge>
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
               העוגן הקריירה שלך
             </h1>
           </div>
           
-          <Card className="mb-8">
-            <CardContent className="p-6 md:p-8">
-              <div className="flex flex-col md:flex-row items-center gap-6">
+          <Card className="mb-4">
+            <CardContent className="p-4 md:p-6">
+              <div className="flex flex-col md:flex-row items-center gap-4">
                 <div 
                   className="w-20 h-20 rounded-full flex items-center justify-center"
                   style={{ backgroundColor: `${result.primaryAnchor.color}20` }}
@@ -131,8 +127,8 @@ export default function Results() {
           </Card>
           
           {result.secondaryAnchor && (
-            <div className="text-center mb-8">
-              <p className="text-muted-foreground">
+            <div className="text-center">
+              <p className="text-muted-foreground text-sm">
                 העוגן המשני שלך: <span className="font-semibold text-foreground">{result.secondaryAnchor.name}</span>
               </p>
             </div>
@@ -140,10 +136,10 @@ export default function Results() {
         </div>
       </div>
       
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-4">
         <div className="max-w-4xl mx-auto">
-          <Card className="mb-8">
-            <CardHeader>
+          <Card className="mb-4">
+            <CardHeader className="pb-2">
               <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
             </CardHeader>
             <CardContent>
@@ -238,41 +234,25 @@ export default function Results() {
                 />
               </div>
               
-              <div className="space-y-3" data-testid="careers-list">
+              <div className="space-y-2" data-testid="careers-list">
                 {filteredCareers.map((career, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-4 rounded-md border border-border hover-elevate transition-all cursor-pointer"
-                    onClick={() => openOnetLink(career)}
+                    className="flex items-center justify-between p-3 rounded-md border border-border"
                     data-testid={`career-item-${index}`}
                   >
                     <div>
                       <h3 className="font-medium text-foreground">{career.title}</h3>
                       <p className="text-sm text-muted-foreground">{career.titleEn}</p>
                     </div>
-                    <Button variant="ghost" size="icon" className="shrink-0">
-                      <ExternalLink className="w-4 h-4" />
-                    </Button>
                   </div>
                 ))}
                 
                 {filteredCareers.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
+                  <div className="text-center py-4 text-muted-foreground">
                     לא נמצאו קריירות התואמות לחיפוש
                   </div>
                 )}
-              </div>
-              
-              <div className="mt-6 text-center">
-                <Button
-                  variant="outline"
-                  className="gap-2"
-                  onClick={() => window.open('https://www.onetonline.org/', '_blank')}
-                  data-testid="button-explore-onet"
-                >
-                  <span>גלה עוד קריירות ב-O*NET</span>
-                  <ExternalLink className="w-4 h-4" />
-                </Button>
               </div>
             </CardContent>
           </Card>
