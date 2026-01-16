@@ -3,8 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Home, RotateCcw, Search, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
+import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
 import {
   Radar,
   RadarChart,
@@ -30,7 +29,6 @@ const anchorIconMap: Record<string, typeof Wrench> = {
 export default function Results() {
   const [, setLocation] = useLocation();
   const [result, setResult] = useState<QuestionnaireResult | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
   
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -63,9 +61,8 @@ export default function Results() {
   
   const PrimaryIcon = anchorIconMap[result.primaryAnchor.id] || Wrench;
   
-  const filteredCareers = result.primaryAnchor.careers.filter(career =>
-    career.title.includes(searchQuery) || career.titleEn.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Get top 3 anchors for career recommendations
+  const topAnchors = result.allAnchorsRanked.slice(0, 3);
   
   const handleStartOver = () => {
     localStorage.removeItem('careerAnchorResults');
@@ -213,46 +210,51 @@ export default function Results() {
           </Card>
           
           <Card>
-            <CardHeader>
+            <CardHeader className="pb-2">
               <CardTitle className="text-xl flex items-center gap-2">
                 <span>קריירות מומלצות</span>
                 <Badge variant="outline">O*NET</Badge>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
-                קריירות המתאימות לעוגן "{result.primaryAnchor.name}"
+                קריירות המתאימות לעוגנים המובילים שלך
               </p>
             </CardHeader>
             <CardContent>
-              <div className="relative mb-4">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="חפש קריירה..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pr-10"
-                  data-testid="input-search-careers"
-                />
-              </div>
-              
-              <div className="space-y-2" data-testid="careers-list">
-                {filteredCareers.map((career, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3 rounded-md border border-border"
-                    data-testid={`career-item-${index}`}
-                  >
-                    <div>
-                      <h3 className="font-medium text-foreground">{career.title}</h3>
-                      <p className="text-sm text-muted-foreground">{career.titleEn}</p>
+              <div className="space-y-5" data-testid="careers-list">
+                {topAnchors.map((anchorItem, anchorIndex) => {
+                  const Icon = anchorIconMap[anchorItem.anchor.id] || Wrench;
+                  const careersToShow = anchorItem.anchor.careers.slice(0, 4);
+                  return (
+                    <div key={anchorItem.anchor.id}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <div 
+                          className="w-5 h-5 rounded-full flex items-center justify-center"
+                          style={{ backgroundColor: `${anchorItem.anchor.color}20` }}
+                        >
+                          <Icon className="w-3 h-3" style={{ color: anchorItem.anchor.color }} />
+                        </div>
+                        <h3 className="font-semibold text-foreground text-sm">
+                          {anchorItem.anchor.name}
+                        </h3>
+                        <Badge variant="secondary" className="text-xs">
+                          #{anchorIndex + 1}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pr-7">
+                        {careersToShow.map((career, careerIndex) => (
+                          <div
+                            key={careerIndex}
+                            className="p-2 rounded-md border border-border"
+                            data-testid={`career-item-${anchorItem.anchor.id}-${careerIndex}`}
+                          >
+                            <h4 className="font-medium text-foreground text-sm">{career.title}</h4>
+                            <p className="text-xs text-muted-foreground">{career.titleEn}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-                
-                {filteredCareers.length === 0 && (
-                  <div className="text-center py-4 text-muted-foreground">
-                    לא נמצאו קריירות התואמות לחיפוש
-                  </div>
-                )}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
