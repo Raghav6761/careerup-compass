@@ -1,0 +1,35 @@
+Create a modern Career Guidance Web Application based on the "Career Anchors" theory by Edgar Schein. 
+
+Key Requirements:
+1. Methodology: The tool should identify the user's career anchor through a questionnaire. It must NOT use original copyrighted questions from Schein’s books. Use the original 8 anchors but with the newly phrased statements provided below.
+
+2. The Questionnaire Logic:
+- Present 24 statements (3 for each of the 8 anchors).
+- Users rate each statement on a scale of 1-5 (Strongly Disagree to Strongly Agree).
+- After the initial rating, if there's a tie for the top anchor, present a "forced-choice" question to determine the primary anchor.
+
+3. The 8 Anchors & Original Statements to use:
+- Technical/Functional: (1. I strive to be the top expert in my specific field. 2. I prefer solving complex technical problems over managing people. 3. Continuous professional skill-building is my main goal.)
+- General Managerial: (1. I want to be responsible for the overall success of an entire organization. 2. I enjoy coordinating different departments to reach a goal. 3. I aspire to high-level decision-making roles.)
+- Autonomy/Independence: (1. I need to set my own hours and working methods. 2. I feel stifled by strict corporate rules. 3. Doing things "my way" is more important than a high salary.)
+- Security/Stability: (1. I prefer a predictable job with long-term benefits. 2. Organizational stability is more important to me than the specific role. 3. I value clear career paths and job security.)
+- Entrepreneurial Creativity: (1. I have a burning desire to create a business or product of my own. 2. I get bored if I am not building something from scratch. 3. I want to leave my personal mark on a new venture.)
+- Service/Dedication: (1. I want my work to contribute to a better world or a meaningful cause. 2. I wouldn't work for a company that contradicts my values. 3. Helping others is my primary professional motivator.)
+- Pure Challenge: (1. I am only satisfied when I win against tough competition or solve "impossible" problems. 2. I seek high-stakes situations that test my limits. 3. Routine is my biggest enemy.)
+- Lifestyle: (1. My career must integrate seamlessly with my family and personal life. 2. I will turn down a promotion if it disrupts my work-life balance. 3. I work to live, not live to work.)
+
+4. O*NET Integration:
+- On the results page, based on the identified "Primary Anchor," display a list of 5-7 matching career titles.
+- Use the O*NET OnLine taxonomy (e.g., Technical -> Data Scientists; Service -> Social Workers; Management -> Chief Executives).
+- Include a search bar or a "Learn More" button that links directly to the O*NET database (https://www.onetonline.org/) for those roles.
+
+5. UI/UX:
+- Clean, professional, and accessible design.
+- Progress bar for the questionnaire.
+- Results page with a radar chart (use Chart.js or Recharts) showing the intensity of all 8 anchors.
+
+6. Legal/Credits (Mandatory in Footer):
+- Display: "This tool is based on the Career Anchors model developed by Edgar Schein."
+- Display: "Career data provided by O*NET OnLine (U.S. Department of Labor, Employment and Training Administration). Used under the CC BY 4.0 license."
+
+Technical Stack: React (Vite) with Tailwind CSS for styling. Use Lucide-react for icons.
