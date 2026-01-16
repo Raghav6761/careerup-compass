@@ -22,20 +22,20 @@ export default function Home() {
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
         
-        <div className="relative container mx-auto px-4 py-16 md:py-24">
+        <div className="relative container mx-auto px-4 py-8 md:py-12">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-6">
+            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-4">
               <Compass className="w-4 h-4" />
               <span>מודל עוגני הקריירה של אדגר שיין</span>
             </div>
             
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
               גלה את
               <span className="text-primary"> העוגן הקריירה </span>
               שלך
             </h1>
             
-            <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base md:text-lg text-muted-foreground mb-6 max-w-2xl mx-auto leading-relaxed">
               כלי הכוונה תעסוקתית מבוסס מחקר שיעזור לך להבין מה באמת מניע אותך בקריירה ולמצוא את המקצועות המתאימים לך ביותר.
             </p>
             
@@ -53,9 +53,9 @@ export default function Home() {
         </div>
       </div>
       
-      <div className="container mx-auto px-4 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center mb-6">
+          <h2 className="text-xl md:text-2xl font-bold text-foreground mb-2">
             8 עוגני קריירה
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
@@ -90,10 +90,10 @@ export default function Home() {
         </div>
       </div>
       
-      <div className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
+          <div className="text-center mb-6">
+            <h2 className="text-xl md:text-2xl font-bold text-foreground mb-2">
               איך זה עובד?
             </h2>
           </div>
