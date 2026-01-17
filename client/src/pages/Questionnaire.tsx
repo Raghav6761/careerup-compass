@@ -202,7 +202,7 @@ export default function Questionnaire() {
                   />
                   <Label
                     htmlFor={`rating-${rating.value}`}
-                    className="flex items-center gap-4 p-4 rounded-md border border-border cursor-pointer transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate"
+                    className="flex items-center flex-row-reverse justify-end gap-4 p-4 rounded-md border border-border cursor-pointer transition-all peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 hover-elevate"
                     data-testid={`rating-option-${rating.value}`}
                   >
                     <div className="w-8 h-8 rounded-full border-2 border-current flex items-center justify-center text-sm font-bold">
