@@ -52,8 +52,17 @@ export default function Results() {
     );
   }
   
+  // Create short labels for radar chart by removing the "עוגן" prefix
+  const getShortLabel = (name: string) => {
+    const parts = name.split(' ');
+    if (parts[0] === 'עוגן' && parts.length > 1) {
+      return parts.slice(1).join(' ');
+    }
+    return parts[0];
+  };
+  
   const chartData = careerAnchors.map(anchor => ({
-    anchor: anchor.name.split('/')[0].split(' ')[0],
+    anchor: getShortLabel(anchor.name),
     fullName: anchor.name,
     score: result.anchorScores[anchor.id],
     maxScore: 15
