@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Compass, Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
+import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
 
 const anchorIcons = [
   { icon: Wrench, color: "text-blue-500", bg: "bg-blue-500/10" },
@@ -24,10 +24,6 @@ export default function Home() {
         
         <div className="relative container mx-auto px-4 py-6 md:py-8">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-4">
-              <Compass className="w-4 h-4" />
-              <span>מודל עוגני הקריירה של אדגר שיין</span>
-            </div>
             
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
               גלה את
@@ -67,14 +63,14 @@ export default function Home() {
           {anchorIcons.map((item, index) => {
             const Icon = item.icon;
             const names = [
-              "מומחיות טכנית",
-              "ניהול כללי",
-              "עצמאות",
-              "ביטחון/יציבות",
-              "יזמות",
-              "שירות/מסירות",
-              "אתגר טהור",
-              "אורח חיים"
+              "התמחות מקצועית",
+              "ניהול",
+              "אוטונומיה",
+              "ביטחון ויציבות",
+              "יזמות ויצירתיות",
+              "שירות",
+              "אתגר",
+              "סגנון חיים"
             ];
             return (
               <Card key={index} className="hover-elevate transition-all duration-300">

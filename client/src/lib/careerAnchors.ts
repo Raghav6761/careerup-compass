@@ -24,7 +24,7 @@ export interface Career {
 export const careerAnchors: CareerAnchor[] = [
   {
     id: "technical",
-    name: "מומחיות טכנית/פונקציונלית",
+    name: "עוגן התמחות מקצועית",
     nameEn: "Technical/Functional Competence",
     description: "אתה שואף להיות מומחה מוביל בתחום שלך. אתה מעדיף להעמיק בידע מקצועי על פני ניהול אנשים, ופיתוח מיומנויות הוא המטרה העיקרית שלך.",
     icon: "Wrench",
@@ -45,7 +45,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "managerial",
-    name: "ניהול כללי",
+    name: "עוגן ניהול",
     nameEn: "General Managerial Competence",
     description: "אתה רוצה לקחת אחריות על הצלחה כוללת של ארגון. אתה נהנה לתאם בין מחלקות שונות ושואף לתפקידי קבלת החלטות ברמה הגבוהה.",
     icon: "Users",
@@ -66,7 +66,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "autonomy",
-    name: "עצמאות/אי-תלות",
+    name: "עוגן אוטונומיה",
     nameEn: "Autonomy/Independence",
     description: "אתה צריך לקבוע את השעות ושיטות העבודה שלך בעצמך. כללים ארגוניים נוקשים מרגישים לך מעיקים, ולעשות דברים בדרך שלך חשוב לך יותר משכר גבוה.",
     icon: "Bird",
@@ -87,7 +87,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "security",
-    name: "ביטחון/יציבות",
+    name: "עוגן ביטחון ויציבות",
     nameEn: "Security/Stability",
     description: "אתה מעדיף עבודה צפויה עם הטבות לטווח ארוך. יציבות ארגונית חשובה לך יותר מהתפקיד הספציפי, ואתה מעריך מסלולי קריירה ברורים וביטחון תעסוקתי.",
     icon: "Shield",
@@ -108,7 +108,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "entrepreneurial",
-    name: "יצירתיות יזמית",
+    name: "עוגן יזמות ויצירתיות",
     nameEn: "Entrepreneurial Creativity",
     description: "יש לך רצון עז ליצור עסק או מוצר משלך. אתה משועמם אם אתה לא בונה משהו מאפס, ואתה רוצה להשאיר את החותם האישי שלך על מיזם חדש.",
     icon: "Lightbulb",
@@ -129,7 +129,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "service",
-    name: "שירות/מסירות למטרה",
+    name: "עוגן שירות",
     nameEn: "Service/Dedication to a Cause",
     description: "אתה רוצה שהעבודה שלך תתרום לעולם טוב יותר או למטרה משמעותית. לא היית עובד בחברה שסותרת את הערכים שלך, ועזרה לאחרים היא המניע המקצועי העיקרי שלך.",
     icon: "Heart",
@@ -150,7 +150,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "challenge",
-    name: "אתגר טהור",
+    name: "עוגן אתגר",
     nameEn: "Pure Challenge",
     description: "אתה מרוצה רק כשאתה מנצח נגד תחרות קשה או פותר בעיות 'בלתי אפשריות'. אתה מחפש מצבים בסיכון גבוה שמאתגרים את הגבולות שלך, ושגרה היא האויב הגדול ביותר שלך.",
     icon: "Trophy",
@@ -171,7 +171,7 @@ export const careerAnchors: CareerAnchor[] = [
   },
   {
     id: "lifestyle",
-    name: "אורח חיים",
+    name: "עוגן סגנון חיים",
     nameEn: "Lifestyle",
     description: "הקריירה שלך חייבת להשתלב בצורה חלקה עם החיים המשפחתיים והאישיים שלך. תסרב לקידום אם הוא יפריע לאיזון עבודה-חיים שלך, ואתה עובד כדי לחיות - לא חי כדי לעבוד.",
     icon: "Scale",
