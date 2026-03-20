@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
+import logoSrc from "@assets/image_1773997112488.png";
 import {
   Radar,
   RadarChart,
@@ -85,6 +86,10 @@ export default function Results() {
         <div className="absolute bottom-10 left-10 w-48 h-48 bg-accent/10 rounded-full blur-3xl" />
         
         <div className="relative max-w-4xl mx-auto">
+          <div className="flex justify-center mb-4">
+            <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
+          </div>
+          
           <div className="flex items-center justify-between mb-4">
             <Link href="/">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">

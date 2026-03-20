@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
+import logoSrc from "@assets/image_1773997112488.png";
 
 const anchorIcons = [
   { icon: Wrench, color: "text-blue-500", bg: "bg-blue-500/10" },
@@ -24,6 +25,10 @@ export default function Home() {
         
         <div className="relative container mx-auto px-4 py-6 md:py-8">
           <div className="max-w-4xl mx-auto text-center">
+            
+            <div className="flex justify-center mb-6">
+              <img src={logoSrc} alt="CareerUp" className="h-10 md:h-12 w-auto" data-testid="img-logo" />
+            </div>
             
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
               גלה את

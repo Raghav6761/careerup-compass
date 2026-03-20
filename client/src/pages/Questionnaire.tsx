@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, ArrowRight, Home } from "lucide-react";
 import { Link } from "wouter";
+import logoSrc from "@assets/image_1773997112488.png";
 import {
   getAllStatements,
   shuffleArray,
@@ -158,6 +159,10 @@ export default function Questionnaire() {
   return (
     <div className="min-h-screen bg-background py-8 px-4">
       <div className="max-w-2xl mx-auto">
+        <div className="flex justify-center mb-6">
+          <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
+        </div>
+        
         <div className="flex items-center justify-between mb-6">
           <Link href="/">
             <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
