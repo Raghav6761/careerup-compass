@@ -101,6 +101,10 @@ export default function Questionnaire() {
     return (
       <div className="min-h-screen bg-background py-8 px-4">
         <div className="max-w-2xl mx-auto">
+          <div className="flex justify-center mb-6">
+            <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
+          </div>
+          
           <Card>
             <CardContent className="p-6 md:p-8">
               <div className="text-center mb-8">
