@@ -81,9 +81,7 @@ export default function Results() {
   
   return (
     <div className="min-h-screen bg-background">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/5 py-4 px-4">
-        <div className="absolute top-10 right-10 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-10 left-10 w-48 h-48 bg-accent/10 rounded-full blur-3xl" />
+      <div className="py-4 px-4">
         
         <div className="relative max-w-4xl mx-auto">
           <div className="flex justify-center mb-4">
