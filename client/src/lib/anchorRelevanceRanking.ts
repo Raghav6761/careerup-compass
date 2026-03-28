@@ -1,25 +1,25 @@
-// Pre-computed relevance rankings for O*NET occupations per career anchor.
-// Based on Edgar Schein's Career Anchors theory.
+// Pre-computed relevance data for building per-anchor rankings of all O*NET occupations.
 //
-// Each array contains SOC codes ordered from MOST to LEAST relevant for that anchor.
-// Rankings span occupations across ALL SOC groups — not just the anchor's primary groups —
-// so cross-domain relevance is captured (e.g. a "technical" anchor person might also
-// excel at jobs primarily listed under other anchors).
+// Two-tier structure per anchor:
+//   1. curatedTop   — explicitly ordered top SOC codes (most relevant first).
+//                     These span occupations from all SOC domains, not just the
+//                     anchor's primary groups, capturing cross-domain relevance.
+//   2. groupRelevance — relevance score (0–100) assigned to each SOC major group
+//                     for this anchor. Occupations not in curatedTop are ranked
+//                     after the curated list, ordered by their group's relevance
+//                     score (descending) then by SOC code (ascending).
 //
-// Scoring in getTopCareersForProfile uses position rank:
-//   score = anchorWeight × (1 / (rankPosition + 1))
-// Occupations not listed for a given anchor receive an implicit score of 0 for that anchor.
-// This complete per-anchor ordering covers the universe of ~923 O*NET occupations via
-// a curated top-N list (typically 60-80 per anchor) — occupations outside the list
-// are correctly ranked below all listed ones (score 0 for that anchor dimension).
+// This data is consumed by buildFullRankings() in anchorSOCMapping.ts, which
+// returns a complete ordered array of all ~923 SOC codes for each anchor.
+// Every occupation participates in every anchor's ranking.
 
-export const anchorRelevanceRanking: Record<string, string[]> = {
+// ─── Curated top occupations per anchor ──────────────────────────────────────
+// Listed most → least relevant. Cross-domain entries are included where
+// career-anchor theory suggests strong fit beyond the anchor's primary groups.
 
-  // ── Technical/Functional Competence ────────────────────────────────────────
-  // Seeks deep expertise and mastery in a specific domain; prefers solving hard
-  // technical problems over managing people.
+export const curatedTop: Record<string, string[]> = {
+
   technical: [
-    // Core technical — software & data
     "15-1252.00", // Software Developers
     "15-2051.00", // Data Scientists
     "15-2099.01", // Artificial Intelligence Scientists
@@ -41,13 +41,12 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "15-2099.05", // Blockchain Engineers
     "15-1251.00", // Computer Programmers
     "15-1254.00", // Web Developers
-    "15-1253.00", // Software Quality Assurance Analysts and Testers
+    "15-1253.00", // Software Quality Assurance Analysts
     "15-1255.00", // Web and Digital Interface Designers
     "15-1244.00", // Network and Computer Systems Administrators
     "15-1245.00", // Computer Hardware Engineers
     "15-1232.00", // Computer User Support Specialists
     "15-1231.00", // Computer Network Support Specialists
-    // Engineering disciplines
     "17-2031.00", // Bioengineers and Biomedical Engineers
     "17-2141.00", // Mechanical Engineers
     "17-2071.00", // Electrical Engineers
@@ -65,8 +64,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "17-2021.00", // Agricultural Engineers
     "17-2111.00", // Health and Safety Engineers
     "17-2061.00", // Computer Hardware Engineers
-    "17-2199.00", // Engineers, All Other
-    // Natural sciences
     "19-1021.00", // Biochemists and Biophysicists
     "19-2012.00", // Physicists
     "19-2031.00", // Chemists
@@ -80,30 +77,20 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "19-2042.00", // Geoscientists
     "19-2041.00", // Environmental Scientists
     "19-1023.00", // Zoologists and Wildlife Biologists
-    "19-1029.00", // Biological Scientists, All Other
-    // Technical trades
     "49-2091.00", // Avionics Technicians
-    "49-3023.00", // Automotive Service Technicians and Mechanics
     "49-9041.00", // Industrial Machinery Mechanics
     "51-4111.00", // Tool and Die Makers
     "51-4041.00", // Machinists
     "47-2111.00", // Electricians
     "47-2152.00", // Plumbers, Pipefitters, and Steamfitters
-    "49-9021.00", // Heating, Air Conditioning, and Refrigeration Mechanics
     "51-8011.00", // Nuclear Power Reactor Operators
     "51-8013.00", // Power Plant Operators
-    "47-2231.00", // Solar Photovoltaic Installers
-    // Cross-domain: technical management roles
-    "11-9041.00", // Architectural and Engineering Managers
-    "11-9121.00", // Natural Sciences Managers
-    "11-3021.00", // Computer and Information Systems Managers
+    "11-9041.00", // Architectural and Engineering Managers  (cross-domain)
+    "11-9121.00", // Natural Sciences Managers               (cross-domain)
+    "11-3021.00", // Computer and Information Systems Managers (cross-domain)
   ],
 
-  // ── General Managerial Competence ──────────────────────────────────────────
-  // Wants overall responsibility for organisational success; enjoys coordinating
-  // departments and seeks senior decision-making authority.
   managerial: [
-    // Executive and senior management
     "11-1011.00", // Chief Executives
     "11-1021.00", // General and Operations Managers
     "11-3031.00", // Financial Managers
@@ -126,7 +113,7 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "11-3061.00", // Purchasing Managers
     "11-3012.00", // Facilities Managers
     "11-9081.00", // Lodging Managers
-    "11-9032.00", // Education Administrators, Kindergarten through Secondary
+    "11-9032.00", // Education Administrators, K-12
     "11-3111.00", // Compensation and Benefits Managers
     "11-9051.00", // Food Service Managers
     "11-2011.00", // Advertising and Promotions Managers
@@ -138,28 +125,20 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "11-9071.00", // Gaming Managers
     "11-9131.00", // Postmasters and Mail Superintendents
     "11-9013.00", // Farmers, Ranchers, and Other Agricultural Managers
-    // Cross-domain: roles that demand strong managerial capability
-    "13-1111.00", // Management Analysts
-    "13-1082.00", // Project Management Specialists
-    "13-1071.00", // Human Resources Specialists
-    "13-1161.00", // Market Research Analysts
-    "25-1011.00", // Business Teachers, Postsecondary
-    "23-1023.00", // Judges and Magistrates (authoritative decision-making)
-    "33-1021.00", // First-Line Supervisors of Firefighting Workers
-    "33-1012.00", // First-Line Supervisors of Police and Detectives
-    "29-1216.00", // General Internal Medicine Physicians (lead clinical teams)
+    "13-1111.00", // Management Analysts                (cross-domain)
+    "13-1082.00", // Project Management Specialists     (cross-domain)
+    "13-1071.00", // Human Resources Specialists        (cross-domain)
+    "13-1161.00", // Market Research Analysts           (cross-domain)
+    "25-1011.00", // Business Teachers, Postsecondary   (cross-domain)
+    "33-1021.00", // First-Line Supervisors, Firefighting (cross-domain — ops management)
+    "33-1012.00", // First-Line Supervisors, Police     (cross-domain — ops management)
   ],
 
-  // ── Autonomy/Independence ───────────────────────────────────────────────────
-  // Needs to set own hours and methods; rigid organisational rules are oppressive;
-  // doing things their way matters more than salary.
   autonomy: [
-    // Law — independent practice
     "23-1011.00", // Lawyers
     "23-1022.00", // Arbitrators, Mediators, and Conciliators
     "23-1023.00", // Judges, Magistrate Judges, and Magistrates
     "23-2011.00", // Paralegals and Legal Assistants
-    // Creative arts
     "27-3043.00", // Writers and Authors
     "27-1013.00", // Fine Artists
     "27-1024.00", // Graphic Designers
@@ -186,7 +165,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "27-2021.00", // Athletes and Sports Competitors
     "27-1027.00", // Set and Exhibit Designers
     "27-4032.00", // Film and Video Editors
-    // Sales — commission-based independent work
     "41-9021.00", // Real Estate Brokers
     "41-9022.00", // Real Estate Sales Agents
     "41-9031.00", // Sales Engineers
@@ -195,24 +173,18 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "41-4012.00", // Sales Representatives, Wholesale and Manufacturing
     "41-3041.00", // Travel Agents
     "41-3021.00", // Insurance Sales Agents
-    // Cross-domain: highly autonomous roles in other sectors
-    "19-3031.00", // Clinical Psychologists (private practice)
-    "29-1215.00", // Family Medicine Physicians (own practice)
-    "13-2052.00", // Personal Financial Advisors (independent)
-    "15-1252.00", // Software Developers (remote/freelance)
-    "27-4021.00", // Photographers (self-employed)
+    "19-3031.00", // Clinical Psychologists (private practice — cross-domain)
+    "29-1215.00", // Family Medicine Physicians (own practice — cross-domain)
+    "13-2052.00", // Personal Financial Advisors (independent — cross-domain)
+    "15-1252.00", // Software Developers (remote/freelance — cross-domain)
   ],
 
-  // ── Security/Stability ─────────────────────────────────────────────────────
-  // Prefers predictable work with long-term benefits; organisational stability
-  // matters more than the specific role; values clear career paths.
   security: [
-    // Office/administrative — stable, structured
     "43-6014.00", // Secretaries and Administrative Assistants
     "43-4051.00", // Customer Service Representatives
     "43-3031.00", // Bookkeeping, Accounting, and Auditing Clerks
     "43-9061.00", // Office Clerks, General
-    "43-6011.00", // Executive Secretaries and Executive Administrative Assistants
+    "43-6011.00", // Executive Secretaries
     "43-5052.00", // Postal Service Mail Carriers
     "43-5051.00", // Postal Service Clerks
     "43-3071.00", // Tellers
@@ -232,7 +204,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "43-4031.00", // Court, Municipal, and License Clerks
     "43-9041.00", // Insurance Claims and Policy Processing Clerks
     "43-4181.00", // Reservation and Transportation Ticket Agents
-    // Transportation — licensed stable work
     "53-3032.00", // Heavy and Tractor-Trailer Truck Drivers
     "53-2011.00", // Airline Pilots, Copilots, and Flight Engineers
     "53-4031.00", // Railroad Conductors and Yardmasters
@@ -247,30 +218,24 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "53-4021.00", // Railroad Brake, Signal, and Switch Operators
     "53-3033.00", // Light Truck Drivers
     "53-6021.00", // Parking Attendants
-    // Cross-domain: other occupations valued for long-term stability
-    "25-2021.00", // Elementary School Teachers (public sector, stable)
-    "25-2031.00", // Secondary School Teachers
-    "25-2012.00", // Kindergarten Teachers
-    "29-1141.00", // Registered Nurses (always in demand)
-    "33-3051.00", // Police and Sheriff's Patrol Officers (government)
-    "33-2011.00", // Firefighters (government, lifelong career)
-    "13-2011.00", // Accountants and Auditors (stable profession)
-    "21-1021.00", // Child, Family, and School Social Workers (public sector)
-    "11-3111.00", // Compensation and Benefits Managers
+    "25-2021.00", // Elementary School Teachers (public sector — cross-domain)
+    "25-2031.00", // Secondary School Teachers           (cross-domain)
+    "25-2012.00", // Kindergarten Teachers               (cross-domain)
+    "29-1141.00", // Registered Nurses (always in demand — cross-domain)
+    "33-3051.00", // Police and Sheriff's Patrol Officers (government — cross-domain)
+    "33-2011.00", // Firefighters (government career — cross-domain)
+    "13-2011.00", // Accountants and Auditors (stable — cross-domain)
+    "21-1021.00", // Child, Family, and School Social Workers (public sector — cross-domain)
   ],
 
-  // ── Entrepreneurial Creativity ─────────────────────────────────────────────
-  // Driven to create a business or product; bored unless building from scratch;
-  // wants to leave a personal mark on a new venture.
   entrepreneurial: [
-    // Business and financial analytics — core builder skills
     "13-1161.00", // Market Research Analysts and Marketing Specialists
     "13-1111.00", // Management Analysts
     "13-1082.00", // Project Management Specialists
     "13-2051.00", // Financial and Investment Analysts
     "13-2052.00", // Personal Financial Advisors
     "13-2011.00", // Accountants and Auditors
-    "13-2098.00", // Securities, Commodities, and Financial Services Sales Agents
+    "13-2098.00", // Securities, Commodities, and Financial Services Agents
     "13-1199.00", // Business Operations Specialists, All Other
     "13-1131.00", // Fundraisers
     "13-1071.00", // Human Resources Specialists
@@ -288,7 +253,7 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "13-1151.00", // Training and Development Specialists
     "13-1051.00", // Cost Estimators
     "13-2071.00", // Credit Counselors
-    "13-2081.00", // Tax Examiners and Collectors, and Revenue Agents
+    "13-2081.00", // Tax Examiners and Collectors
     "13-2061.00", // Financial Examiners
     "13-2082.00", // Tax Preparers
     "13-1023.00", // Purchasing Agents
@@ -296,26 +261,19 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "13-2099.00", // Financial Specialists, All Other
     "13-1075.00", // Labor Relations Specialists
     "13-1031.00", // Claims Adjusters, Examiners, and Investigators
-    // Cross-domain: highly relevant for entrepreneurs
-    "11-1011.00", // Chief Executives (founder/CEO role)
-    "11-2021.00", // Marketing Managers
-    "11-2022.00", // Sales Managers
-    "41-9021.00", // Real Estate Brokers (independent business)
-    "27-3043.00", // Writers and Authors (content/media ventures)
-    "27-2012.00", // Producers and Directors (media entrepreneur)
-    "15-1252.00", // Software Developers (tech startup founders)
-    "27-1024.00", // Graphic Designers (design studios)
-    "11-9151.00", // Social and Community Service Managers
-    "41-3021.00", // Insurance Sales Agents (own agency)
-    "23-1011.00", // Lawyers (own firm)
-    "29-1215.00", // Family Medicine Physicians (own practice)
+    "11-1011.00", // Chief Executives (founder/CEO — cross-domain)
+    "11-2021.00", // Marketing Managers                 (cross-domain)
+    "11-2022.00", // Sales Managers                     (cross-domain)
+    "41-9021.00", // Real Estate Brokers (own business — cross-domain)
+    "27-3043.00", // Writers and Authors (content ventures — cross-domain)
+    "27-2012.00", // Producers and Directors (media entrepreneur — cross-domain)
+    "15-1252.00", // Software Developers (tech startup — cross-domain)
+    "27-1024.00", // Graphic Designers (design studios — cross-domain)
+    "41-3021.00", // Insurance Sales Agents (own agency — cross-domain)
+    "23-1011.00", // Lawyers (own firm — cross-domain)
   ],
 
-  // ── Service/Dedication to a Cause ──────────────────────────────────────────
-  // Wants work to contribute to a better world; would not work for a company
-  // that contradicts their values; helping others is the primary professional motive.
   service: [
-    // Social services & counselling
     "21-1014.00", // Mental Health Counselors
     "21-1013.00", // Marriage and Family Therapists
     "21-1021.00", // Child, Family, and School Social Workers
@@ -332,7 +290,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "21-1099.02", // Substance Abuse Prevention Specialists
     "21-1099.03", // Peer Support Specialists
     "21-1015.00", // Rehabilitation Counselors
-    // Healthcare — healing and caring
     "29-1215.00", // Family Medicine Physicians
     "29-1141.00", // Registered Nurses
     "29-1123.00", // Physical Therapists
@@ -350,7 +307,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "29-1217.00", // Neurologists
     "29-1041.00", // Optometrists
     "29-2040.00", // Emergency Medical Technicians and Paramedics
-    // Education — shaping the next generation
     "25-2021.00", // Elementary School Teachers
     "25-2031.00", // Secondary School Teachers
     "25-2012.00", // Kindergarten Teachers
@@ -359,33 +315,27 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "25-3041.00", // Tutors
     "25-1072.00", // Nursing Instructors and Teachers, Postsecondary
     "25-2011.00", // Preschool Teachers
-    // Support workers
     "31-1121.00", // Home Health Aides
     "31-1131.00", // Nursing Assistants
     "39-9011.00", // Childcare Workers
     "39-9031.00", // Fitness Trainers and Aerobics Instructors
-    // Cross-domain: protective services with strong service motivation
-    "33-2011.00", // Firefighters
-    "33-3021.00", // Detectives and Criminal Investigators
-    "33-3051.00", // Police and Sheriff's Patrol Officers
-    "55-3018.00", // Special Forces (national service)
-    "23-1023.00", // Judges (justice as service)
+    "33-2011.00", // Firefighters (service to community — cross-domain)
+    "33-3021.00", // Detectives and Criminal Investigators (justice — cross-domain)
+    "33-3051.00", // Police and Sheriff's Patrol Officers  (cross-domain)
+    "55-3018.00", // Special Forces (national service — cross-domain)
+    "23-1023.00", // Judges (justice as service — cross-domain)
   ],
 
-  // ── Pure Challenge ─────────────────────────────────────────────────────────
-  // Only satisfied when overcoming tough competition or solving "impossible" problems;
-  // seeks high-risk situations; routine is the greatest enemy.
   challenge: [
-    // Protective services & law enforcement — high stakes
     "33-3021.00", // Detectives and Criminal Investigators
     "33-2011.00", // Firefighters
     "33-3051.00", // Police and Sheriff's Patrol Officers
     "33-9021.00", // Private Detectives and Investigators
-    "33-1021.00", // First-Line Supervisors of Firefighting and Prevention Workers
+    "33-1021.00", // First-Line Supervisors, Firefighting and Prevention Workers
     "33-3012.00", // Correctional Officers and Jailers
     "33-2021.00", // Fire Inspectors and Investigators
     "33-9032.00", // Security Guards
-    "33-9092.00", // Lifeguards, Ski Patrol, and Other Recreational Protective Service Workers
+    "33-9092.00", // Lifeguards, Ski Patrol
     "33-9093.00", // Transportation Security Screeners
     "33-1012.00", // First-Line Supervisors of Police and Detectives
     "33-3031.00", // Fish and Game Wardens
@@ -393,9 +343,8 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "33-3052.00", // Transit and Railroad Police
     "33-9099.00", // Protective Service Workers, All Other
     "33-9011.00", // Animal Control Workers
-    "33-1099.00", // First-Line Supervisors of Protective Service Workers, All Other
+    "33-1099.00", // First-Line Supervisors of Protective Service Workers
     "33-2022.00", // Forest Fire Inspectors and Prevention Specialists
-    // Military — ultimate challenge environment
     "55-3018.00", // Special Forces
     "55-1012.00", // Military Officers, Combat Specialty
     "55-3011.00", // Army and Marine Corps Combat Specialists
@@ -413,25 +362,20 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "55-3015.00", // Command and Control Center Officers
     "55-3017.00", // Transportation Officers
     "55-1019.00", // Military Officers, All Other
-    // Cross-domain: intellectually or competitively extreme roles
-    "15-1212.00", // Information Security Analysts (cyber warfare / hacking challenges)
-    "15-2099.01", // Artificial Intelligence Scientists (frontier problems)
-    "17-2011.00", // Aerospace Engineers (extreme technical challenge)
-    "19-2012.00", // Physicists (frontier discovery)
-    "13-2098.00", // Securities Traders (high-stakes financial competition)
-    "27-2021.00", // Athletes and Sports Competitors (pure competitive challenge)
-    "27-2022.00", // Coaches and Scouts (competitive sport management)
-    "23-1011.00", // Lawyers (adversarial high-stakes litigation)
-    "29-1211.00", // Anesthesiologists (life-and-death precision)
-    "29-1225.00", // Surgeons, All Other (extreme precision under pressure)
-    "41-9031.00", // Sales Engineers (highly competitive deals)
+    "15-1212.00", // Information Security Analysts (cyber challenge — cross-domain)
+    "15-2099.01", // Artificial Intelligence Scientists (frontier — cross-domain)
+    "17-2011.00", // Aerospace Engineers (extreme challenge — cross-domain)
+    "19-2012.00", // Physicists (frontier discovery — cross-domain)
+    "13-2098.00", // Securities Traders (high-stakes — cross-domain)
+    "27-2021.00", // Athletes and Sports Competitors (competition — cross-domain)
+    "27-2022.00", // Coaches and Scouts (competitive sport — cross-domain)
+    "23-1011.00", // Lawyers (adversarial litigation — cross-domain)
+    "29-1211.00", // Anesthesiologists (life-and-death precision — cross-domain)
+    "29-1225.00", // Surgeons (extreme precision under pressure — cross-domain)
+    "41-9031.00", // Sales Engineers (competitive deals — cross-domain)
   ],
 
-  // ── Lifestyle ──────────────────────────────────────────────────────────────
-  // Career must integrate smoothly with family and personal life; would refuse
-  // a promotion that disrupts work-life balance; works to live, not lives to work.
   lifestyle: [
-    // Food service — flexible schedules, shift-based
     "35-1011.00", // Chefs and Head Cooks
     "35-2014.00", // Cooks, Restaurant
     "35-3031.00", // Waiters and Waitresses
@@ -447,7 +391,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "35-9011.00", // Dining Room and Cafeteria Attendants
     "35-9021.00", // Dishwashers
     "35-2019.00", // Cooks, All Other
-    // Grounds/cleaning — outdoor, controllable hours
     "37-3011.00", // Landscaping and Groundskeeping Workers
     "37-2011.00", // Janitors and Cleaners
     "37-3013.00", // Tree Trimmers and Pruners
@@ -457,7 +400,6 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "37-1011.00", // First-Line Supervisors of Housekeeping
     "37-2019.00", // Building Cleaning Workers, All Other
     "37-3019.00", // Grounds Maintenance Workers, All Other
-    // Agriculture, fishing, forestry — outdoor, seasonal
     "45-2091.00", // Agricultural Equipment Operators
     "45-2092.00", // Farmworkers and Laborers, Crop
     "45-4011.00", // Forest and Conservation Workers
@@ -471,15 +413,31 @@ export const anchorRelevanceRanking: Record<string, string[]> = {
     "45-4023.00", // Log Graders and Scalers
     "45-2099.00", // Agricultural Workers, All Other
     "45-4029.00", // Logging Workers, All Other
-    // Cross-domain: roles known for good work-life balance
-    "25-3031.00", // Substitute Teachers (highly flexible hours)
-    "25-3021.00", // Self-Enrichment Teachers (choose own schedule)
-    "39-9031.00", // Fitness Trainers (choose own hours, lifestyle brand)
-    "27-4021.00", // Photographers (flexible, self-employed)
-    "39-5012.00", // Hairdressers and Cosmetologists (own salon hours)
-    "29-1031.00", // Dietitians and Nutritionists (outpatient, flexible)
-    "39-9032.00", // Recreation Workers (outdoor, lifestyle aligned)
-    "21-1015.00", // Rehabilitation Counselors (part-time options)
-    "25-2053.00", // Special Education Teachers (school calendar)
+    "25-3031.00", // Substitute Teachers (flexible hours — cross-domain)
+    "25-3021.00", // Self-Enrichment Teachers (own schedule — cross-domain)
+    "39-9031.00", // Fitness Trainers (lifestyle brand — cross-domain)
+    "27-4021.00", // Photographers (flexible, self-employed — cross-domain)
+    "39-5012.00", // Hairdressers and Cosmetologists (own hours — cross-domain)
+    "29-1031.00", // Dietitians and Nutritionists (flexible — cross-domain)
+    "39-9032.00", // Recreation Workers (outdoor, lifestyle — cross-domain)
+    "21-1015.00", // Rehabilitation Counselors (part-time options — cross-domain)
+    "25-2053.00", // Special Education Teachers (school calendar — cross-domain)
   ],
+};
+
+// ─── Group-level relevance scores per anchor ──────────────────────────────────
+// Scores (0–100) indicate how relevant each SOC major group is to the anchor.
+// Occupations NOT in curatedTop are ranked after it, ordered by these group scores
+// (descending), then by SOC code (ascending) as a tiebreaker.
+// This ensures every occupation participates in every anchor's full ranking.
+
+export const groupRelevance: Record<string, Record<string, number>> = {
+  technical:      { "15":90,"17":85,"19":75,"47":45,"49":45,"51":40,"11":25,"13":15,"25":12,"29":10,"23":8,"27":6,"33":5,"55":5,"21":4,"31":4,"39":3,"41":3,"43":2,"37":2,"35":1,"45":1,"53":2 },
+  managerial:     { "11":95,"13":60,"17":35,"15":30,"25":30,"29":25,"19":20,"33":20,"23":20,"21":15,"27":15,"41":15,"31":10,"39":10,"43":10,"47":10,"51":8,"49":8,"53":8,"55":8,"35":5,"37":5,"45":5 },
+  autonomy:       { "23":90,"27":85,"41":60,"13":40,"19":35,"29":30,"15":30,"17":20,"25":20,"21":15,"33":10,"39":10,"11":10,"55":5,"31":5,"43":5,"35":5,"37":5,"47":5,"49":5,"51":5,"53":5,"45":5 },
+  security:       { "43":90,"53":80,"25":50,"33":45,"29":40,"21":35,"31":30,"13":25,"11":25,"17":20,"15":20,"39":15,"47":10,"51":10,"49":10,"55":10,"19":8,"23":8,"27":5,"41":5,"35":8,"37":5,"45":5 },
+  entrepreneurial:{ "13":95,"11":60,"41":50,"27":40,"15":35,"17":30,"29":25,"23":25,"25":20,"19":15,"43":15,"33":10,"21":10,"39":10,"31":5,"47":8,"51":8,"53":5,"49":5,"55":5,"35":5,"37":3,"45":3 },
+  service:        { "21":95,"25":85,"29":80,"31":70,"39":60,"33":40,"55":30,"23":25,"19":20,"17":15,"15":10,"41":10,"13":10,"11":10,"43":8,"27":8,"47":5,"51":5,"53":5,"49":5,"35":5,"37":3,"45":3 },
+  challenge:      { "33":95,"55":90,"15":40,"17":35,"19":25,"27":20,"13":20,"23":20,"29":15,"21":10,"11":10,"41":10,"25":8,"43":5,"39":5,"31":5,"47":5,"51":5,"49":5,"53":5,"35":3,"37":3,"45":3 },
+  lifestyle:      { "35":90,"37":85,"45":75,"39":60,"25":40,"29":30,"21":25,"27":20,"41":20,"19":15,"23":10,"43":10,"13":10,"33":8,"15":8,"17":8,"11":8,"31":5,"47":5,"51":5,"49":5,"53":5,"55":3 },
 };

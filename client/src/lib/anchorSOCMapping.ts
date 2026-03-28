@@ -1,5 +1,5 @@
 import { getOccupationsByGroups, allOccupationsByCode } from "./onetOccupations";
-import { anchorRelevanceRanking } from "./anchorRelevanceRanking";
+import { curatedTop, groupRelevance } from "./anchorRelevanceRanking";
 
 export interface AnchorSOCGroupDef {
   groupCode: string;
@@ -34,77 +34,76 @@ export const socGroupHebrewNames: Record<string, string> = {
 };
 
 // Maps each career anchor ID to SOC major group codes.
-// IMPORTANT: Each SOC group code appears under exactly ONE anchor (its primary anchor).
-// Assignment follows the task spec: when a SOC group maps to multiple anchors,
-// it is placed under the FIRST anchor listed (the primary one).
-//
-// Primary assignments:
-//  11 → managerial          (only)
-//  13 → entrepreneurial     (primary; also security-related)
-//  15 → technical           (only)
-//  17 → technical           (only)
-//  19 → technical           (primary over challenge)
-//  21 → service             (only)
-//  23 → autonomy            (primary over challenge)
-//  25 → service             (primary over lifestyle)
-//  27 → autonomy            (primary over lifestyle)
-//  29 → service             (primary over technical)
-//  31 → service             (only)
-//  33 → challenge           (only)
-//  35 → lifestyle           (only)
-//  37 → lifestyle           (primary over security)
-//  39 → service             (primary over lifestyle)
-//  41 → autonomy            (primary over entrepreneurial)
-//  43 → security            (only)
-//  45 → lifestyle           (only)
-//  47 → technical           (primary over security)
-//  49 → technical           (only)
-//  51 → technical           (primary over security)
-//  53 → security            (primary over lifestyle)
-//  55 → challenge           (only)
+// Each SOC group appears under exactly ONE anchor (its primary anchor).
 export const anchorSOCMap: Record<string, AnchorSOCGroupDef[]> = {
-  technical: [
-    { groupCode: "15", hebrewName: socGroupHebrewNames["15"] },
-    { groupCode: "17", hebrewName: socGroupHebrewNames["17"] },
-    { groupCode: "19", hebrewName: socGroupHebrewNames["19"] },
-    { groupCode: "47", hebrewName: socGroupHebrewNames["47"] },
-    { groupCode: "49", hebrewName: socGroupHebrewNames["49"] },
-    { groupCode: "51", hebrewName: socGroupHebrewNames["51"] },
-  ],
-  managerial: [
-    { groupCode: "11", hebrewName: socGroupHebrewNames["11"] },
-  ],
-  autonomy: [
-    { groupCode: "23", hebrewName: socGroupHebrewNames["23"] },
-    { groupCode: "27", hebrewName: socGroupHebrewNames["27"] },
-    { groupCode: "41", hebrewName: socGroupHebrewNames["41"] },
-  ],
-  security: [
-    { groupCode: "43", hebrewName: socGroupHebrewNames["43"] },
-    { groupCode: "53", hebrewName: socGroupHebrewNames["53"] },
-  ],
-  entrepreneurial: [
-    { groupCode: "13", hebrewName: socGroupHebrewNames["13"] },
-  ],
-  service: [
-    { groupCode: "21", hebrewName: socGroupHebrewNames["21"] },
-    { groupCode: "25", hebrewName: socGroupHebrewNames["25"] },
-    { groupCode: "29", hebrewName: socGroupHebrewNames["29"] },
-    { groupCode: "31", hebrewName: socGroupHebrewNames["31"] },
-    { groupCode: "39", hebrewName: socGroupHebrewNames["39"] },
-  ],
-  challenge: [
-    { groupCode: "33", hebrewName: socGroupHebrewNames["33"] },
-    { groupCode: "55", hebrewName: socGroupHebrewNames["55"] },
-  ],
-  lifestyle: [
-    { groupCode: "35", hebrewName: socGroupHebrewNames["35"] },
-    { groupCode: "37", hebrewName: socGroupHebrewNames["37"] },
-    { groupCode: "45", hebrewName: socGroupHebrewNames["45"] },
-  ],
+  technical:      [{ groupCode: "15", hebrewName: socGroupHebrewNames["15"] }, { groupCode: "17", hebrewName: socGroupHebrewNames["17"] }, { groupCode: "19", hebrewName: socGroupHebrewNames["19"] }, { groupCode: "47", hebrewName: socGroupHebrewNames["47"] }, { groupCode: "49", hebrewName: socGroupHebrewNames["49"] }, { groupCode: "51", hebrewName: socGroupHebrewNames["51"] }],
+  managerial:     [{ groupCode: "11", hebrewName: socGroupHebrewNames["11"] }],
+  autonomy:       [{ groupCode: "23", hebrewName: socGroupHebrewNames["23"] }, { groupCode: "27", hebrewName: socGroupHebrewNames["27"] }, { groupCode: "41", hebrewName: socGroupHebrewNames["41"] }],
+  security:       [{ groupCode: "43", hebrewName: socGroupHebrewNames["43"] }, { groupCode: "53", hebrewName: socGroupHebrewNames["53"] }],
+  entrepreneurial:[{ groupCode: "13", hebrewName: socGroupHebrewNames["13"] }],
+  service:        [{ groupCode: "21", hebrewName: socGroupHebrewNames["21"] }, { groupCode: "25", hebrewName: socGroupHebrewNames["25"] }, { groupCode: "29", hebrewName: socGroupHebrewNames["29"] }, { groupCode: "31", hebrewName: socGroupHebrewNames["31"] }, { groupCode: "39", hebrewName: socGroupHebrewNames["39"] }],
+  challenge:      [{ groupCode: "33", hebrewName: socGroupHebrewNames["33"] }, { groupCode: "55", hebrewName: socGroupHebrewNames["55"] }],
+  lifestyle:      [{ groupCode: "35", hebrewName: socGroupHebrewNames["35"] }, { groupCode: "37", hebrewName: socGroupHebrewNames["37"] }, { groupCode: "45", hebrewName: socGroupHebrewNames["45"] }],
 };
 
-const MAX_OCCUPATIONS_PER_GROUP = 30;
+// ─── Build full per-anchor rankings covering all ~923 occupations ─────────────
+//
+// For each anchor:
+//   Tier 1 — curatedTop entries in explicit order (most relevant first).
+//   Tier 2 — remaining occupations sorted by group relevance score (desc),
+//             then by SOC code (asc) as a stable tiebreaker.
+//
+// This produces a complete ordered list where every occupation participates.
+// Computed once at module load time (not per query).
+
+function buildFullRankings(): Record<string, string[]> {
+  const allCodes = Array.from(allOccupationsByCode.keys());
+  const anchorIds = Object.keys(curatedTop);
+  const result: Record<string, string[]> = {};
+
+  for (const anchorId of anchorIds) {
+    const curated = curatedTop[anchorId] ?? [];
+    const curatedSet = new Set(curated);
+    const grpScores = groupRelevance[anchorId] ?? {};
+
+    // Occupations not in the curated list, sorted by group relevance then SOC code
+    const remaining = allCodes
+      .filter(code => !curatedSet.has(code))
+      .sort((a, b) => {
+        const groupA = a.split("-")[0];
+        const groupB = b.split("-")[0];
+        const scoreA = grpScores[groupA] ?? 0;
+        const scoreB = grpScores[groupB] ?? 0;
+        if (scoreB !== scoreA) return scoreB - scoreA; // higher relevance first
+        return a.localeCompare(b);                      // stable SOC code order
+      });
+
+    result[anchorId] = [...curated, ...remaining];
+  }
+
+  return result;
+}
+
+// Pre-computed complete rankings: anchorId → ordered array of all ~923 SOC codes
+export const anchorRelevanceRanking: Record<string, string[]> = buildFullRankings();
+
+// Validation: assert every anchor has a full ranking (dev-time safety check)
+if (import.meta.env.DEV) {
+  const totalOccupations = allOccupationsByCode.size;
+  for (const [anchorId, ranking] of Object.entries(anchorRelevanceRanking)) {
+    if (ranking.length !== totalOccupations) {
+      console.warn(
+        `[anchorSOCMapping] Ranking for "${anchorId}" has ${ranking.length} entries, expected ${totalOccupations}.`
+      );
+    }
+    const unique = new Set(ranking).size;
+    if (unique !== ranking.length) {
+      console.warn(
+        `[anchorSOCMapping] Ranking for "${anchorId}" has ${ranking.length - unique} duplicate SOC codes.`
+      );
+    }
+  }
+}
 
 export function getCareersForAnchor(anchorId: string) {
   const groupDefs = anchorSOCMap[anchorId] ?? [];
@@ -114,7 +113,7 @@ export function getCareersForAnchor(anchorId: string) {
     hebrewName: socGroupHebrewNames[item.group.code] ?? item.group.hebrewName,
     occupations: [...item.occupations]
       .sort((a, b) => a.code.localeCompare(b.code))
-      .slice(0, MAX_OCCUPATIONS_PER_GROUP),
+      .slice(0, 30),
   }));
 }
 
@@ -132,14 +131,13 @@ export interface RankedOccupation {
  * Returns the top N most relevant occupations for the user's anchor profile.
  *
  * Algorithm:
- * 1. For every anchor, retrieve its ranked SOC list from anchorRelevanceRanking.
+ * 1. For every anchor, use its complete pre-ranked SOC list (all ~923 occupations).
  * 2. Assign each occupation a contribution per anchor:
  *      contribution = anchorWeight × (1 / (rankPosition + 1))
  *    where anchorWeight = userAnchorScore / maxPossibleScore (normalised 0–1).
  * 3. Accumulate contributions into a total relevance score per occupation.
  *    The anchor with the highest individual contribution is recorded separately
- *    for icon attribution (so we always credit the single strongest anchor,
- *    not a blended "winner" based on an ever-growing cumulative total).
+ *    for icon attribution (best single-anchor contribution, not cumulative total).
  * 4. Sort by total relevance score descending, return top N enriched occupations.
  */
 export function getTopCareersForProfile(
@@ -148,7 +146,6 @@ export function getTopCareersForProfile(
 ): RankedOccupation[] {
   const MAX_ANCHOR_SCORE = 15; // 3 statements × max rating 5
 
-  // Per SOC code: track (a) cumulative score for sorting, (b) best single-anchor attribution
   interface OccData {
     totalScore: number;
     bestAnchorId: string;
@@ -177,7 +174,6 @@ export function getTopCareersForProfile(
         });
       } else {
         existing.totalScore += contribution;
-        // Update attribution only when this anchor contributes more than the current best
         if (contribution > existing.bestAnchorContrib) {
           existing.bestAnchorId = anchorId;
           existing.bestAnchorContrib = contribution;
@@ -192,11 +188,10 @@ export function getTopCareersForProfile(
     .sort(([, a], [, b]) => b.totalScore - a.totalScore)
     .slice(0, topN);
 
-  // Enrich with occupation data from the database
   const results: RankedOccupation[] = [];
   for (const [socCode, data] of sorted) {
     const occ = allOccupationsByCode.get(socCode);
-    if (!occ) continue; // SOC code not in our database — skip silently
+    if (!occ) continue;
     results.push({
       code: occ.code,
       title: occ.title,
