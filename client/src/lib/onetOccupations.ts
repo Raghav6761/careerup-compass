@@ -1,6 +1,9 @@
+import { occupationHE } from "./occupationTranslationsHE";
+
 export interface OnetOccupation {
   code: string;
   title: string;
+  hebrewTitle: string;
   groupCode: string;
 }
 
@@ -1079,5 +1082,11 @@ export const socGroups: SOCGroup[] = [
 export function getOccupationsByGroups(groupCodes: string[]): { group: SOCGroup; occupations: OnetOccupation[] }[] {
   return socGroups
     .filter(g => groupCodes.includes(g.code))
-    .map(g => ({ group: g, occupations: g.occupations }));
+    .map(g => ({
+      group: g,
+      occupations: g.occupations.map(occ => ({
+        ...occ,
+        hebrewTitle: occupationHE[occ.code] ?? occ.title,
+      })),
+    }));
 }

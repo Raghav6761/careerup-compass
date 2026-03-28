@@ -103,11 +103,23 @@ export const anchorSOCMap: Record<string, AnchorSOCGroupDef[]> = {
   ],
 };
 
+const MAX_OCCUPATIONS_PER_ANCHOR = 30;
+
 export function getCareersForAnchor(anchorId: string) {
   const groupDefs = anchorSOCMap[anchorId] ?? [];
   const groupCodes = groupDefs.map(g => g.groupCode);
-  return getOccupationsByGroups(groupCodes).map((item) => ({
+  const allGroups = getOccupationsByGroups(groupCodes).map((item) => ({
     ...item,
     hebrewName: socGroupHebrewNames[item.group.code] ?? item.group.hebrewName,
   }));
+
+  // Collect all occupations across groups to apply a global cap of 30
+  let remaining = MAX_OCCUPATIONS_PER_ANCHOR;
+  return allGroups
+    .map((groupItem) => {
+      const sliced = groupItem.occupations.slice(0, remaining);
+      remaining -= sliced.length;
+      return { ...groupItem, occupations: sliced };
+    })
+    .filter((groupItem) => groupItem.occupations.length > 0);
 }

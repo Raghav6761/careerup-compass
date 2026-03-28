@@ -64,19 +64,15 @@ function GroupSection({ anchorId, groupCode, hebrewName, occupations, defaultOpe
       {isOpen && (
         <div className="px-3 py-2 grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {occupations.map((occ) => (
-            <a
+            <div
               key={occ.code}
-              href={`https://www.onetonline.org/link/summary/${occ.code}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-start gap-2 p-2 rounded border border-border/60 hover:border-border hover:bg-muted/30 transition-colors group"
+              className="flex items-start gap-2 p-2 rounded border border-border/60 bg-muted/10"
               data-testid={`occupation-${occ.code}`}
             >
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-foreground leading-snug group-hover:underline">{occ.title}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{occ.code}</p>
+                <p className="text-sm text-foreground leading-snug">{occ.hebrewTitle}</p>
               </div>
-            </a>
+            </div>
           ))}
         </div>
       )}
