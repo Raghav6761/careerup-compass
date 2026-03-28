@@ -34,11 +34,10 @@ interface GroupSectionProps {
   groupCode: string;
   hebrewName: string;
   occupations: OnetOccupation[];
-  anchorColor: string;
   defaultOpen?: boolean;
 }
 
-function GroupSection({ anchorId, groupCode, hebrewName, occupations, anchorColor, defaultOpen = false }: GroupSectionProps) {
+function GroupSection({ anchorId, groupCode, hebrewName, occupations, defaultOpen = false }: GroupSectionProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
@@ -332,7 +331,7 @@ export default function Results() {
                             groupCode={groupData.group.code}
                             hebrewName={groupData.hebrewName}
                             occupations={groupData.occupations}
-                            anchorColor={anchorItem.anchor.color}
+
                             defaultOpen={groupIdx === 0 && anchorIndex === 0}
                           />
                         ))}
