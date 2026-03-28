@@ -215,6 +215,47 @@
   }
 }
 
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 12pt;
+    direction: rtl;
+  }
+
+  .min-h-screen {
+    min-height: unset !important;
+  }
+
+  .shadow-lg,
+  .shadow-md,
+  .shadow-sm,
+  .shadow {
+    box-shadow: none !important;
+  }
+
+  .border {
+    border-color: #e2e8f0 !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4;
+  }
+
+  h1, h2, h3, h4 {
+    page-break-after: avoid;
+  }
+
+  .card, [class*="Card"] {
+    page-break-inside: avoid;
+  }
+}
+
 /**
  * Using the elevate system.
  * Automatic contrast adjustment.

@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale } from "lucide-react";
+import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
   Radar,
@@ -78,6 +78,10 @@ export default function Results() {
     localStorage.removeItem('careerAnchorResults');
     setLocation('/questionnaire');
   };
+
+  const handleExportPDF = () => {
+    window.print();
+  };
   
   return (
     <div className="min-h-screen bg-background">
@@ -88,17 +92,23 @@ export default function Results() {
             <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
           </div>
           
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 no-print">
             <Link href="/">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
                 <Home className="w-4 h-4" />
                 <span>דף הבית</span>
               </Button>
             </Link>
-            <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2" data-testid="button-start-over">
-              <RotateCcw className="w-4 h-4" />
-              <span>התחל מחדש</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2" data-testid="button-export-pdf">
+                <Download className="w-4 h-4" />
+                <span>ייצוא PDF</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2" data-testid="button-start-over">
+                <RotateCcw className="w-4 h-4" />
+                <span>התחל מחדש</span>
+              </Button>
+            </div>
           </div>
           
           <div className="text-center mb-4">
