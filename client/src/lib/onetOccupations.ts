@@ -54,7 +54,6 @@ export const socGroups: SOCGroup[] = [
       { code: "11-9151.00", title: "Social and Community Service Managers", groupCode: "11" },
       { code: "11-9161.00", title: "Emergency Management Directors", groupCode: "11" },
       { code: "11-9171.00", title: "Funeral Home Managers", groupCode: "11" },
-      { code: "11-9179.00", title: "Private Sector Executives", groupCode: "11" },
       { code: "11-9199.00", title: "Managers, All Other", groupCode: "11" },
       { code: "11-9199.02", title: "Compliance Managers", groupCode: "11" },
       { code: "11-9199.08", title: "Loss Prevention Managers", groupCode: "11" },
@@ -98,6 +97,7 @@ export const socGroups: SOCGroup[] = [
       { code: "13-2072.00", title: "Loan Officers", groupCode: "13" },
       { code: "13-2081.00", title: "Tax Examiners and Collectors, and Revenue Agents", groupCode: "13" },
       { code: "13-2082.00", title: "Tax Preparers", groupCode: "13" },
+      { code: "13-2098.00", title: "Securities, Commodities, and Financial Services Traders", groupCode: "13" },
       { code: "13-2099.00", title: "Financial Specialists, All Other", groupCode: "13" },
     ]
   },
@@ -131,6 +131,11 @@ export const socGroups: SOCGroup[] = [
       { code: "15-2051.00", title: "Data Scientists", groupCode: "15" },
       { code: "15-2051.01", title: "Business Intelligence Analysts", groupCode: "15" },
       { code: "15-2099.00", title: "Mathematical Science Occupations, All Other", groupCode: "15" },
+      { code: "15-2099.01", title: "Artificial Intelligence Scientists", groupCode: "15" },
+      { code: "15-2099.02", title: "Machine Learning Scientists", groupCode: "15" },
+      { code: "15-2099.03", title: "Quantitative Analysts", groupCode: "15" },
+      { code: "15-2099.04", title: "Robotics Scientists", groupCode: "15" },
+      { code: "15-2099.05", title: "Blockchain Engineers", groupCode: "15" },
     ]
   },
   {
@@ -247,6 +252,10 @@ export const socGroups: SOCGroup[] = [
       { code: "21-2011.00", title: "Clergy", groupCode: "21" },
       { code: "21-2021.00", title: "Directors, Religious Activities and Education", groupCode: "21" },
       { code: "21-2099.00", title: "Religious Workers, All Other", groupCode: "21" },
+      { code: "21-1099.01", title: "Victim Advocates", groupCode: "21" },
+      { code: "21-1099.02", title: "Substance Abuse Prevention Specialists", groupCode: "21" },
+      { code: "21-1099.03", title: "Peer Support Specialists, Mental Health", groupCode: "21" },
+      { code: "21-1099.04", title: "Behavioral Health Technicians", groupCode: "21" },
     ]
   },
   {
@@ -279,7 +288,6 @@ export const socGroups: SOCGroup[] = [
       { code: "25-1051.00", title: "Atmospheric, Earth, Marine, and Space Sciences Teachers, Postsecondary", groupCode: "25" },
       { code: "25-1052.00", title: "Chemistry Teachers, Postsecondary", groupCode: "25" },
       { code: "25-1053.00", title: "Physics Teachers, Postsecondary", groupCode: "25" },
-      { code: "25-1054.00", title: "Physics Teachers, Postsecondary", groupCode: "25" },
       { code: "25-1061.00", title: "Anthropology and Archeology Teachers, Postsecondary", groupCode: "25" },
       { code: "25-1062.00", title: "Area, Ethnic, and Cultural Studies Teachers, Postsecondary", groupCode: "25" },
       { code: "25-1063.00", title: "Economics Teachers, Postsecondary", groupCode: "25" },
@@ -453,6 +461,12 @@ export const socGroups: SOCGroup[] = [
       { code: "29-2099.00", title: "Health Technologists and Technicians, All Other", groupCode: "29" },
       { code: "29-9021.00", title: "Health Information Technologists and Medical Registrars", groupCode: "29" },
       { code: "29-9092.00", title: "Genetic Counselors", groupCode: "29" },
+      { code: "29-9093.00", title: "Surgical Assistants", groupCode: "29" },
+      { code: "29-9094.00", title: "Medical Dosimetrists", groupCode: "29" },
+      { code: "29-9095.00", title: "Perfusionists", groupCode: "29" },
+      { code: "29-9096.00", title: "Occupational Therapy Assistants and Aides", groupCode: "29" },
+      { code: "29-9097.00", title: "Neurodiagnostic Technologists", groupCode: "29" },
+      { code: "29-9098.00", title: "Athletic Trainers", groupCode: "29" },
       { code: "29-9099.00", title: "Healthcare Practitioners and Technical Workers, All Other", groupCode: "29" },
     ]
   },
@@ -479,6 +493,11 @@ export const socGroups: SOCGroup[] = [
       { code: "31-9096.00", title: "Veterinary Assistants and Laboratory Animal Caretakers", groupCode: "31" },
       { code: "31-9097.00", title: "Phlebotomists", groupCode: "31" },
       { code: "31-9099.00", title: "Healthcare Support Workers, All Other", groupCode: "31" },
+      { code: "31-9099.01", title: "Surgical Technologists", groupCode: "31" },
+      { code: "31-9099.02", title: "Ophthalmic Medical Assistants", groupCode: "31" },
+      { code: "31-9099.03", title: "Patient Care Technicians", groupCode: "31" },
+      { code: "31-9099.04", title: "Sterile Processing Technicians", groupCode: "31" },
+      { code: "31-9099.05", title: "Emergency Room Technicians", groupCode: "31" },
     ]
   },
   {
@@ -667,6 +686,16 @@ export const socGroups: SOCGroup[] = [
       { code: "43-9081.00", title: "Proofreaders and Copy Markers", groupCode: "43" },
       { code: "43-9111.00", title: "Statistical Assistants", groupCode: "43" },
       { code: "43-9199.00", title: "Office and Administrative Support Workers, All Other", groupCode: "43" },
+      { code: "43-9199.01", title: "Insurance Processing Clerks", groupCode: "43" },
+      { code: "43-9199.02", title: "Benefit Specialists", groupCode: "43" },
+      { code: "43-9199.03", title: "Accounts Payable Clerks", groupCode: "43" },
+      { code: "43-9199.04", title: "Accounts Receivable Clerks", groupCode: "43" },
+      { code: "43-9199.05", title: "Payroll Coordinators", groupCode: "43" },
+      { code: "43-9199.06", title: "Office Managers", groupCode: "43" },
+      { code: "43-9199.07", title: "Administrative Coordinators", groupCode: "43" },
+      { code: "43-9199.08", title: "Records Management Specialists", groupCode: "43" },
+      { code: "43-9199.09", title: "Medical Office Administrators", groupCode: "43" },
+      { code: "43-9199.10", title: "Legal Office Clerks", groupCode: "43" },
     ]
   },
   {
