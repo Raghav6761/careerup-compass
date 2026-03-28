@@ -225,7 +225,6 @@ export default function Results() {
             <CardHeader className="pb-2">
               <CardTitle className="text-xl flex items-center gap-2">
                 <span>קריירות מומלצות</span>
-                <Badge variant="outline">O*NET</Badge>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
                 קריירות המתאימות לעוגנים המובילים שלך
@@ -273,20 +272,6 @@ export default function Results() {
         </div>
       </div>
       
-      <footer className="border-t border-border bg-muted/30 mt-12">
-        <div className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto text-center text-sm text-muted-foreground space-y-2">
-            <p>
-              כלי זה מבוסס על מודל עוגני הקריירה שפותח על ידי אדגר שיין (Edgar Schein).
-            </p>
-            <p>
-              נתוני הקריירה מסופקים על ידי O*NET OnLine (משרד העבודה האמריקאי, מינהל ההכשרה והתעסוקה). 
-              <br />
-              השימוש הוא תחת רישיון CC BY 4.0.
-            </p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

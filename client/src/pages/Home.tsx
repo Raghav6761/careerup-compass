@@ -128,7 +128,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-semibold text-foreground mb-2">קבל המלצות</h3>
                 <p className="text-sm text-muted-foreground">
-                  צפה בקריירות מומלצות המתאימות לעוגן שלך מבסיס הנתונים O*NET
+                  צפה בקריירות מומלצות המתאימות לעוגן שלך
                 </p>
               </CardContent>
             </Card>
@@ -136,20 +136,6 @@ export default function Home() {
         </div>
       </div>
       
-      <footer className="border-t border-border bg-muted/30">
-        <div className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto text-center text-sm text-muted-foreground space-y-2">
-            <p>
-              כלי זה מבוסס על מודל עוגני הקריירה שפותח על ידי אדגר שיין (Edgar Schein).
-            </p>
-            <p>
-              נתוני הקריירה מסופקים על ידי O*NET OnLine (משרד העבודה האמריקאי, מינהל ההכשרה והתעסוקה). 
-              <br />
-              השימוש הוא תחת רישיון CC BY 4.0.
-            </p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
