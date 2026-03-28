@@ -129,16 +129,18 @@ export interface RankedOccupation {
 }
 
 /**
- * Returns the top 30 most relevant occupations for the user's anchor profile.
+ * Returns the top N most relevant occupations for the user's anchor profile.
  *
  * Algorithm:
  * 1. For every anchor, retrieve its ranked SOC list from anchorRelevanceRanking.
- * 2. Assign each occupation a weighted relevance score:
- *      score = anchorWeight × (1 / (rankPosition + 1))
+ * 2. Assign each occupation a contribution per anchor:
+ *      contribution = anchorWeight × (1 / (rankPosition + 1))
  *    where anchorWeight = userAnchorScore / maxPossibleScore (normalised 0–1).
- * 3. Accumulate scores across all anchors (an occupation appearing in multiple
- *    anchors' lists gets contributions from each).
- * 4. Sort by total score descending, deduplicate, return top 30 enriched.
+ * 3. Accumulate contributions into a total relevance score per occupation.
+ *    The anchor with the highest individual contribution is recorded separately
+ *    for icon attribution (so we always credit the single strongest anchor,
+ *    not a blended "winner" based on an ever-growing cumulative total).
+ * 4. Sort by total relevance score descending, return top N enriched occupations.
  */
 export function getTopCareersForProfile(
   anchorScores: Record<string, number>,
@@ -146,8 +148,14 @@ export function getTopCareersForProfile(
 ): RankedOccupation[] {
   const MAX_ANCHOR_SCORE = 15; // 3 statements × max rating 5
 
-  // Accumulate relevance scores per SOC code
-  const occScores: Map<string, { score: number; anchorId: string; anchorScore: number }> = new Map();
+  // Per SOC code: track (a) cumulative score for sorting, (b) best single-anchor attribution
+  interface OccData {
+    totalScore: number;
+    bestAnchorId: string;
+    bestAnchorContrib: number;
+    bestAnchorScore: number;
+  }
+  const occMap = new Map<string, OccData>();
 
   for (const [anchorId, userScore] of Object.entries(anchorScores)) {
     if (userScore <= 0) continue;
@@ -157,42 +165,46 @@ export function getTopCareersForProfile(
     const anchorWeight = userScore / MAX_ANCHOR_SCORE;
 
     ranking.forEach((socCode, rankIdx) => {
-      const positionScore = 1 / (rankIdx + 1); // higher rank → higher score
-      const contribution = anchorWeight * positionScore;
+      const contribution = anchorWeight / (rankIdx + 1);
+      const existing = occMap.get(socCode);
 
-      const existing = occScores.get(socCode);
-      if (!existing || contribution > existing.score) {
-        // If this anchor contributes more than a previous one, attribute occupation to this anchor
-        occScores.set(socCode, {
-          score: (existing?.score ?? 0) + contribution,
-          anchorId,
-          anchorScore: userScore,
+      if (!existing) {
+        occMap.set(socCode, {
+          totalScore: contribution,
+          bestAnchorId: anchorId,
+          bestAnchorContrib: contribution,
+          bestAnchorScore: userScore,
         });
       } else {
-        // Still accumulate the score
-        existing.score += contribution;
+        existing.totalScore += contribution;
+        // Update attribution only when this anchor contributes more than the current best
+        if (contribution > existing.bestAnchorContrib) {
+          existing.bestAnchorId = anchorId;
+          existing.bestAnchorContrib = contribution;
+          existing.bestAnchorScore = userScore;
+        }
       }
     });
   }
 
-  // Sort by total score descending
-  const sorted = Array.from(occScores.entries())
-    .sort(([, a], [, b]) => b.score - a.score)
+  // Sort by cumulative relevance score, take top N
+  const sorted = Array.from(occMap.entries())
+    .sort(([, a], [, b]) => b.totalScore - a.totalScore)
     .slice(0, topN);
 
-  // Enrich with occupation data
+  // Enrich with occupation data from the database
   const results: RankedOccupation[] = [];
-  for (const [socCode, scoreData] of sorted) {
+  for (const [socCode, data] of sorted) {
     const occ = allOccupationsByCode.get(socCode);
-    if (!occ) continue; // SOC code not in our database — skip
+    if (!occ) continue; // SOC code not in our database — skip silently
     results.push({
       code: occ.code,
       title: occ.title,
       hebrewTitle: occ.hebrewTitle,
       groupCode: occ.groupCode,
-      anchorId: scoreData.anchorId,
-      anchorScore: scoreData.anchorScore,
-      relevanceScore: scoreData.score,
+      anchorId: data.bestAnchorId,
+      anchorScore: data.bestAnchorScore,
+      relevanceScore: data.totalScore,
     });
   }
 
