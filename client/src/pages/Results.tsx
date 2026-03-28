@@ -3,7 +3,7 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download } from "lucide-react";
+import { Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download, ChevronDown, ChevronUp } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
   Radar,
@@ -15,6 +15,8 @@ import {
   Tooltip
 } from "recharts";
 import { type QuestionnaireResult, careerAnchors } from "@/lib/careerAnchors";
+import { getCareersForAnchor } from "@/lib/anchorSOCMapping";
+import type { OnetOccupation } from "@/lib/onetOccupations";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
   technical: Wrench,
@@ -26,6 +28,63 @@ const anchorIconMap: Record<string, typeof Wrench> = {
   challenge: Trophy,
   lifestyle: Scale
 };
+
+interface GroupSectionProps {
+  anchorId: string;
+  groupCode: string;
+  hebrewName: string;
+  occupations: OnetOccupation[];
+  anchorColor: string;
+  defaultOpen?: boolean;
+}
+
+function GroupSection({ anchorId, groupCode, hebrewName, occupations, anchorColor, defaultOpen = false }: GroupSectionProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
+  return (
+    <div className="border border-border rounded-md overflow-hidden">
+      <button
+        onClick={() => setIsOpen(prev => !prev)}
+        className="w-full flex items-center justify-between px-3 py-2 bg-muted/30 hover:bg-muted/60 transition-colors text-right"
+        data-testid={`group-toggle-${anchorId}-${groupCode}`}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground tabular-nums">{occupations.length}</span>
+          <Badge variant="outline" className="text-xs font-normal py-0 h-5">
+            {occupations.length} מקצועות
+          </Badge>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-sm text-foreground">{hebrewName}</span>
+          {isOpen
+            ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+            : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+          }
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="px-3 py-2 grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          {occupations.map((occ) => (
+            <a
+              key={occ.code}
+              href={`https://www.onetonline.org/link/summary/${occ.code}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-2 p-2 rounded border border-border/60 hover:border-border hover:bg-muted/30 transition-colors group"
+              data-testid={`occupation-${occ.code}`}
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-foreground leading-snug group-hover:underline">{occ.title}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{occ.code}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Results() {
   const [, setLocation] = useLocation();
@@ -53,7 +112,6 @@ export default function Results() {
     );
   }
   
-  // Create short labels for radar chart by removing the "עוגן" prefix
   const getShortLabel = (name: string) => {
     const parts = name.split(' ');
     if (parts[0] === 'עוגן' && parts.length > 1) {
@@ -71,7 +129,6 @@ export default function Results() {
   
   const PrimaryIcon = anchorIconMap[result.primaryAnchor.id] || Wrench;
   
-  // Get top 3 anchors for career recommendations
   const topAnchors = result.allAnchorsRanked.slice(0, 3);
   
   const handleStartOver = () => {
@@ -237,40 +294,47 @@ export default function Results() {
                 <span>קריירות מומלצות</span>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
-                קריירות המתאימות לעוגנים המובילים שלך
+                קריירות המתאימות לעוגנים המובילים שלך — לחץ על קטגוריה כדי לראות את כל המקצועות
               </p>
             </CardHeader>
             <CardContent>
-              <div className="space-y-5" data-testid="careers-list">
+              <div className="space-y-6" data-testid="careers-list">
                 {topAnchors.map((anchorItem, anchorIndex) => {
                   const Icon = anchorIconMap[anchorItem.anchor.id] || Wrench;
-                  const careersToShow = anchorItem.anchor.careers.slice(0, 4);
+                  const careerGroups = getCareersForAnchor(anchorItem.anchor.id);
+                  const totalOccupations = careerGroups.reduce((sum, g) => sum + g.occupations.length, 0);
+
                   return (
-                    <div key={anchorItem.anchor.id}>
-                      <div className="flex items-center gap-2 mb-2">
+                    <div key={anchorItem.anchor.id} data-testid={`anchor-section-${anchorItem.anchor.id}`}>
+                      <div className="flex items-center gap-2 mb-3">
                         <div 
-                          className="w-5 h-5 rounded-full flex items-center justify-center"
+                          className="w-6 h-6 rounded-full flex items-center justify-center"
                           style={{ backgroundColor: `${anchorItem.anchor.color}20` }}
                         >
-                          <Icon className="w-3 h-3" style={{ color: anchorItem.anchor.color }} />
+                          <Icon className="w-3.5 h-3.5" style={{ color: anchorItem.anchor.color }} />
                         </div>
-                        <h3 className="font-semibold text-foreground text-sm">
+                        <h3 className="font-semibold text-foreground">
                           {anchorItem.anchor.name}
                         </h3>
                         <Badge variant="secondary" className="text-xs">
                           #{anchorIndex + 1}
                         </Badge>
+                        <span className="text-xs text-muted-foreground mr-auto">
+                          {totalOccupations} מקצועות ב-{careerGroups.length} תחומים
+                        </span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pr-7">
-                        {careersToShow.map((career, careerIndex) => (
-                          <div
-                            key={careerIndex}
-                            className="p-2 rounded-md border border-border"
-                            data-testid={`career-item-${anchorItem.anchor.id}-${careerIndex}`}
-                          >
-                            <h4 className="font-medium text-foreground text-sm">{career.title}</h4>
-                            <p className="text-xs text-muted-foreground">{career.titleEn}</p>
-                          </div>
+
+                      <div className="space-y-2 pr-8">
+                        {careerGroups.map((groupData, groupIdx) => (
+                          <GroupSection
+                            key={groupData.group.code}
+                            anchorId={anchorItem.anchor.id}
+                            groupCode={groupData.group.code}
+                            hebrewName={groupData.group.hebrewName}
+                            occupations={groupData.occupations}
+                            anchorColor={anchorItem.anchor.color}
+                            defaultOpen={groupIdx === 0 && anchorIndex === 0}
+                          />
                         ))}
                       </div>
                     </div>
