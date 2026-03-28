@@ -87,8 +87,11 @@ function buildFullRankings(): Record<string, string[]> {
 // Pre-computed complete rankings: anchorId → ordered array of all ~923 SOC codes
 export const anchorRelevanceRanking: Record<string, string[]> = buildFullRankings();
 
-// Validation: assert every anchor has a full ranking (dev-time safety check)
-if (import.meta.env.DEV) {
+// Validation: assert every anchor has a full ranking (dev-time safety check).
+// Guard is written to be safe in both Vite browser bundles and Node environments.
+const _isDev = (typeof import.meta !== "undefined" && (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true)
+  || (typeof process !== "undefined" && process.env?.NODE_ENV === "development");
+if (_isDev) {
   const totalOccupations = allOccupationsByCode.size;
   for (const [anchorId, ranking] of Object.entries(anchorRelevanceRanking)) {
     if (ranking.length !== totalOccupations) {
