@@ -1,4 +1,5 @@
-import { getOccupationsByGroups } from "./onetOccupations";
+import { getOccupationsByGroups, allOccupationsByCode } from "./onetOccupations";
+import { anchorRelevanceRanking } from "./anchorRelevanceRanking";
 
 export interface AnchorSOCGroupDef {
   groupCode: string;
@@ -111,9 +112,89 @@ export function getCareersForAnchor(anchorId: string) {
   return getOccupationsByGroups(groupCodes).map((item) => ({
     ...item,
     hebrewName: socGroupHebrewNames[item.group.code] ?? item.group.hebrewName,
-    // Cap each SOC group independently at 30, sorted by SOC code
     occupations: [...item.occupations]
       .sort((a, b) => a.code.localeCompare(b.code))
       .slice(0, MAX_OCCUPATIONS_PER_GROUP),
   }));
+}
+
+export interface RankedOccupation {
+  code: string;
+  title: string;
+  hebrewTitle: string;
+  groupCode: string;
+  anchorId: string;
+  anchorScore: number;
+  relevanceScore: number;
+}
+
+/**
+ * Returns the top 30 most relevant occupations for the user's anchor profile.
+ *
+ * Algorithm:
+ * 1. For every anchor, retrieve its ranked SOC list from anchorRelevanceRanking.
+ * 2. Assign each occupation a weighted relevance score:
+ *      score = anchorWeight × (1 / (rankPosition + 1))
+ *    where anchorWeight = userAnchorScore / maxPossibleScore (normalised 0–1).
+ * 3. Accumulate scores across all anchors (an occupation appearing in multiple
+ *    anchors' lists gets contributions from each).
+ * 4. Sort by total score descending, deduplicate, return top 30 enriched.
+ */
+export function getTopCareersForProfile(
+  anchorScores: Record<string, number>,
+  topN = 30
+): RankedOccupation[] {
+  const MAX_ANCHOR_SCORE = 15; // 3 statements × max rating 5
+
+  // Accumulate relevance scores per SOC code
+  const occScores: Map<string, { score: number; anchorId: string; anchorScore: number }> = new Map();
+
+  for (const [anchorId, userScore] of Object.entries(anchorScores)) {
+    if (userScore <= 0) continue;
+    const ranking = anchorRelevanceRanking[anchorId];
+    if (!ranking) continue;
+
+    const anchorWeight = userScore / MAX_ANCHOR_SCORE;
+
+    ranking.forEach((socCode, rankIdx) => {
+      const positionScore = 1 / (rankIdx + 1); // higher rank → higher score
+      const contribution = anchorWeight * positionScore;
+
+      const existing = occScores.get(socCode);
+      if (!existing || contribution > existing.score) {
+        // If this anchor contributes more than a previous one, attribute occupation to this anchor
+        occScores.set(socCode, {
+          score: (existing?.score ?? 0) + contribution,
+          anchorId,
+          anchorScore: userScore,
+        });
+      } else {
+        // Still accumulate the score
+        existing.score += contribution;
+      }
+    });
+  }
+
+  // Sort by total score descending
+  const sorted = Array.from(occScores.entries())
+    .sort(([, a], [, b]) => b.score - a.score)
+    .slice(0, topN);
+
+  // Enrich with occupation data
+  const results: RankedOccupation[] = [];
+  for (const [socCode, scoreData] of sorted) {
+    const occ = allOccupationsByCode.get(socCode);
+    if (!occ) continue; // SOC code not in our database — skip
+    results.push({
+      code: occ.code,
+      title: occ.title,
+      hebrewTitle: occ.hebrewTitle,
+      groupCode: occ.groupCode,
+      anchorId: scoreData.anchorId,
+      anchorScore: scoreData.anchorScore,
+      relevanceScore: scoreData.score,
+    });
+  }
+
+  return results;
 }

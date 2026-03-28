@@ -222,9 +222,11 @@
 
   body {
     background: white !important;
-    color: black !important;
-    font-size: 12pt;
+    color: #111 !important;
+    font-size: 11pt;
     direction: rtl;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .min-h-screen {
@@ -238,8 +240,9 @@
     box-shadow: none !important;
   }
 
-  .border {
-    border-color: #e2e8f0 !important;
+  .border,
+  .border-border {
+    border-color: #d1d5db !important;
   }
 
   @page {
@@ -251,8 +254,37 @@
     page-break-after: avoid;
   }
 
+  /* Keep each card together unless it's the careers list */
   .card, [class*="Card"] {
     page-break-inside: avoid;
+  }
+
+  /* The careers list grid: allow page breaks between items */
+  [data-testid="careers-list"] {
+    display: block !important;
+    columns: 2;
+    column-gap: 12px;
+  }
+
+  [data-testid^="occupation-card-"] {
+    break-inside: avoid;
+    display: block !important;
+    margin-bottom: 4px;
+  }
+
+  /* Radar chart: fixed size for print */
+  [data-testid="radar-chart"] {
+    height: 260px !important;
+  }
+
+  /* Summary report card: keep together */
+  .report-card {
+    page-break-inside: avoid;
+  }
+
+  /* Ensure anchor score bars are visible in print */
+  .bg-muted {
+    background-color: #f1f5f9 !important;
   }
 }
 

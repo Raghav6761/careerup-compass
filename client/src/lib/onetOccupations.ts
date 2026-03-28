@@ -1106,3 +1106,8 @@ export function getOccupationsByGroups(groupCodes: string[]): { group: SOCGroup;
       occupations: g.occupations.map(enrichOccupation),
     }));
 }
+
+// Flat lookup map: SOC code → enriched OnetOccupation (for fast access by code)
+export const allOccupationsByCode: Map<string, OnetOccupation> = new Map(
+  socGroups.flatMap(g => g.occupations.map(enrichOccupation)).map(occ => [occ.code, occ])
+);
