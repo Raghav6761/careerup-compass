@@ -103,26 +103,17 @@ export const anchorSOCMap: Record<string, AnchorSOCGroupDef[]> = {
   ],
 };
 
-const MAX_OCCUPATIONS_PER_ANCHOR = 30;
+const MAX_OCCUPATIONS_PER_GROUP = 30;
 
 export function getCareersForAnchor(anchorId: string) {
   const groupDefs = anchorSOCMap[anchorId] ?? [];
   const groupCodes = groupDefs.map(g => g.groupCode);
-  const allGroups = getOccupationsByGroups(groupCodes).map((item) => ({
+  return getOccupationsByGroups(groupCodes).map((item) => ({
     ...item,
     hebrewName: socGroupHebrewNames[item.group.code] ?? item.group.hebrewName,
+    // Cap each SOC group independently at 30, sorted by SOC code
+    occupations: [...item.occupations]
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .slice(0, MAX_OCCUPATIONS_PER_GROUP),
   }));
-
-  // 1. Collect all occupations globally, sort by SOC code, cap at 30
-  const allOccupations = allGroups.flatMap(g => g.occupations);
-  allOccupations.sort((a, b) => a.code.localeCompare(b.code));
-  const top30 = new Set(allOccupations.slice(0, MAX_OCCUPATIONS_PER_ANCHOR).map(o => o.code));
-
-  // 2. Re-group: keep only occupations in the top-30 set, in original group order
-  return allGroups
-    .map((groupItem) => ({
-      ...groupItem,
-      occupations: groupItem.occupations.filter(o => top30.has(o.code)),
-    }))
-    .filter((groupItem) => groupItem.occupations.length > 0);
 }
