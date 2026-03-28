@@ -14,8 +14,7 @@ import {
   ResponsiveContainer,
   Tooltip
 } from "recharts";
-import { type QuestionnaireResult, careerAnchors } from "@/lib/careerAnchors";
-import { getCareersForAnchor } from "@/lib/anchorSOCMapping";
+import { type QuestionnaireResult, careerAnchors, getCareersForAnchor } from "@/lib/careerAnchors";
 import type { OnetOccupation } from "@/lib/onetOccupations";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
