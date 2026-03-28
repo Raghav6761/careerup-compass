@@ -330,7 +330,7 @@ export default function Results() {
                             key={groupData.group.code}
                             anchorId={anchorItem.anchor.id}
                             groupCode={groupData.group.code}
-                            hebrewName={groupData.group.hebrewName}
+                            hebrewName={groupData.hebrewName}
                             occupations={groupData.occupations}
                             anchorColor={anchorItem.anchor.color}
                             defaultOpen={groupIdx === 0 && anchorIndex === 0}

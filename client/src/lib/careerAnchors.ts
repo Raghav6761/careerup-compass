@@ -121,6 +121,9 @@ export const careerAnchors: CareerAnchor[] = [
   }
 ];
 
+// Re-exported from anchorSOCMapping for spec compliance
+export { getCareersForAnchor } from "@/lib/anchorSOCMapping";
+
 export function getAllStatements(): Statement[] {
   const statements: Statement[] = [];
   careerAnchors.forEach(anchor => {
