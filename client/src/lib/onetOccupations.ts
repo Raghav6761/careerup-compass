@@ -1,10 +1,24 @@
 import { occupationHE } from "./occupationTranslationsHE";
 
+// Raw occupation as stored in socGroups (no hebrewTitle yet)
+interface RawOnetOccupation {
+  code: string;
+  title: string;
+  groupCode: string;
+}
+
+// Enriched occupation returned from helper functions (hebrewTitle populated)
 export interface OnetOccupation {
   code: string;
   title: string;
   hebrewTitle: string;
   groupCode: string;
+}
+
+interface RawSOCGroup {
+  code: string;
+  hebrewName: string;
+  occupations: RawOnetOccupation[];
 }
 
 export interface SOCGroup {
@@ -13,8 +27,8 @@ export interface SOCGroup {
   occupations: OnetOccupation[];
 }
 
-// Complete O*NET occupations organized by SOC major group
-export const socGroups: SOCGroup[] = [
+// Complete O*NET occupations organized by SOC major group (raw - no hebrewTitle yet)
+const socGroups: RawSOCGroup[] = [
   {
     code: "11",
     hebrewName: "ניהול",
@@ -1078,15 +1092,17 @@ export const socGroups: SOCGroup[] = [
   }
 ];
 
-// Helper to get all occupations for a given list of SOC group codes
+function enrichOccupation(occ: RawOnetOccupation): OnetOccupation {
+  return { ...occ, hebrewTitle: occupationHE[occ.code] ?? occ.title };
+}
+
+// Helper to get all occupations for a given list of SOC group codes,
+// with hebrewTitle populated from the translations map.
 export function getOccupationsByGroups(groupCodes: string[]): { group: SOCGroup; occupations: OnetOccupation[] }[] {
   return socGroups
     .filter(g => groupCodes.includes(g.code))
     .map(g => ({
-      group: g,
-      occupations: g.occupations.map(occ => ({
-        ...occ,
-        hebrewTitle: occupationHE[occ.code] ?? occ.title,
-      })),
+      group: { ...g, occupations: g.occupations.map(enrichOccupation) },
+      occupations: g.occupations.map(enrichOccupation),
     }));
 }

@@ -113,13 +113,16 @@ export function getCareersForAnchor(anchorId: string) {
     hebrewName: socGroupHebrewNames[item.group.code] ?? item.group.hebrewName,
   }));
 
-  // Collect all occupations across groups to apply a global cap of 30
-  let remaining = MAX_OCCUPATIONS_PER_ANCHOR;
+  // 1. Collect all occupations globally, sort by SOC code, cap at 30
+  const allOccupations = allGroups.flatMap(g => g.occupations);
+  allOccupations.sort((a, b) => a.code.localeCompare(b.code));
+  const top30 = new Set(allOccupations.slice(0, MAX_OCCUPATIONS_PER_ANCHOR).map(o => o.code));
+
+  // 2. Re-group: keep only occupations in the top-30 set, in original group order
   return allGroups
-    .map((groupItem) => {
-      const sliced = groupItem.occupations.slice(0, remaining);
-      remaining -= sliced.length;
-      return { ...groupItem, occupations: sliced };
-    })
+    .map((groupItem) => ({
+      ...groupItem,
+      occupations: groupItem.occupations.filter(o => top30.has(o.code)),
+    }))
     .filter((groupItem) => groupItem.occupations.length > 0);
 }
