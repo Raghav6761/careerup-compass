@@ -122,7 +122,7 @@ export default function Results() {
 
   const getShortLabel = (name: string) => {
     const parts = name.split(' ');
-    if (parts[0] === 'עוגן' && parts.length > 1) {
+    if (parts[0] === 'מצפן' && parts.length > 1) {
       return parts.slice(1).join(' ');
     }
     return parts[0];
@@ -179,7 +179,7 @@ export default function Results() {
           <div className="text-center mb-3">
             <Badge variant="secondary" className="mb-2">התוצאות שלך</Badge>
             <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-              עוגן הקריירה שלך
+              מצפן הקריירה שלך
             </h1>
           </div>
 
@@ -210,7 +210,7 @@ export default function Results() {
               {result.secondaryAnchor && (
                 <div className="mt-4 pt-4 border-t border-border text-center md:text-right">
                   <p className="text-sm text-muted-foreground">
-                    העוגן המשני שלך:{" "}
+                    המצפן המשני שלך:{" "}
                     <span className="font-semibold text-foreground">
                       {result.secondaryAnchor.name}
                     </span>
@@ -291,7 +291,7 @@ export default function Results() {
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground leading-none mb-0.5">#{index + 1}</p>
                         <p className="text-xs font-medium text-foreground truncate">
-                          {item.anchor.name.replace('עוגן ', '')}
+                          {item.anchor.name.replace('מצפן ', '')}
                         </p>
                       </div>
                       <Badge variant="secondary" className="shrink-0 text-xs px-1.5">
@@ -336,7 +336,7 @@ export default function Results() {
                         >
                           <Icon className="w-2.5 h-2.5" style={{ color }} />
                         </div>
-                        <span>{anchor.name.replace('עוגן ', '')}</span>
+                        <span>{anchor.name.replace('מצפן ', '')}</span>
                       </div>
                     );
                   })}
@@ -408,14 +408,14 @@ export default function Results() {
                 <div className="pt-3 border-t border-border">
                   <h3 className="text-sm font-semibold text-foreground mb-2">פרשנות</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    העוגן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ועוגן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 30 הקריירות שלמעלה נבחרה ודורגה על בסיס פרופיל העוגנים המלא שלך, תוך שקלול כל העוגנים לפי עוצמתם. {result.primaryAnchor.description}
+                    המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 30 הקריירות שלמעלה נבחרה ודורגה על בסיס פרופיל המצפנים המלא שלך, תוך שקלול כל המצפנים לפי עוצמתם. {result.primaryAnchor.description}
                   </p>
                 </div>
 
                 {/* Attribution */}
                 <div className="pt-3 border-t border-border text-xs text-muted-foreground space-y-1">
                   <p>
-                    מבוסס על תיאוריית עוגני הקריירה של <strong>Edgar H. Schein</strong> (1978).
+                    מבוסס על תיאוריית מצפני הקריירה של <strong>Edgar H. Schein</strong> (1978).
                   </p>
                   <p>
                     נתוני מקצועות מתוך{" "}

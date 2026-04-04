@@ -29,7 +29,7 @@ export default function Home() {
             
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
               גלה את
-              <span className="text-primary"> העוגן הקריירה </span>
+              <span className="text-primary"> מצפן הקריירה </span>
               שלך
             </h1>
             
@@ -54,10 +54,10 @@ export default function Home() {
       <div className="container mx-auto px-4 pb-6">
         <div className="text-center mb-4">
           <h2 className="text-xl md:text-2xl font-bold text-foreground mb-2">
-            8 עוגני קריירה
+            8 מצפני קריירה
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            עוגני הקריירה הם הערכים, הכישורים והמטרות שמנחים את הבחירות התעסוקתיות שלך
+            מצפני הקריירה הם הערכים, הכישורים והמטרות שמנחים את הבחירות התעסוקתיות שלך
           </p>
         </div>
         
@@ -114,9 +114,9 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <Target className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="font-semibold text-foreground mb-2">גלה את העוגן שלך</h3>
+                <h3 className="font-semibold text-foreground mb-2">גלה את המצפן שלך</h3>
                 <p className="text-sm text-muted-foreground">
-                  קבל ניתוח מפורט של עוגן הקריירה הדומיננטי שלך
+                  קבל ניתוח מפורט של מצפן הקריירה הדומיננטי שלך
                 </p>
               </CardContent>
             </Card>
@@ -128,7 +128,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-semibold text-foreground mb-2">קבל המלצות</h3>
                 <p className="text-sm text-muted-foreground">
-                  צפה בקריירות מומלצות המתאימות לעוגן שלך
+                  צפה בקריירות מומלצות המתאימות למצפן שלך
                 </p>
               </CardContent>
             </Card>
