@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
-  Sparkles, Loader2, BarChart2, Database, Calculator, Filter, FileText, CheckCircle
+  Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -51,7 +51,6 @@ const ANALYSIS_STEPS = [
   { icon: BarChart2, label: "קורא את פרופיל המצפנים שלך" },
   { icon: Database, label: "סורק מאגר המקצועות" },
   { icon: Calculator, label: "מחשב התאמה אישית" },
-  { icon: Filter, label: "מסנן מועמדים מתאימים" },
   { icon: Sparkles, label: "שולח ל-AI לניתוח" },
   { icon: Trophy, label: "AI מדרג לפי הפרופיל שלך" },
   { icon: FileText, label: "מכין את הדוח האישי שלך..." },
