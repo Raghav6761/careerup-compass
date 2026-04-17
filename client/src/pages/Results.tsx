@@ -320,7 +320,7 @@ export default function Results() {
   return (
     <div
       className={`min-h-screen bg-background transition-all duration-300 ${
-        showResults ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+        showResults ? "opacity-100 translate-y-0" : "opacity-0 translate-y-[10px]"
       }`}
       dir="rtl"
     >
