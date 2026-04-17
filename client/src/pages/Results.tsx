@@ -48,12 +48,12 @@ const anchorColorMap: Record<string, string> = {
 };
 
 const ANALYSIS_STEPS = [
-  { icon: BarChart2, label: "קורא את ציוני 8 המצפנים שלך" },
-  { icon: Database, label: "סורק 923 מקצועות מ-O*NET" },
-  { icon: Calculator, label: "מחשב ציוני התאמה אישיים" },
-  { icon: Filter, label: "בוחר 60 מועמדים מובילים" },
-  { icon: Sparkles, label: "שולח ל-AI לניתוח עמוק" },
-  { icon: Trophy, label: "AI מדרג לפי הפרופיל הייחודי שלך" },
+  { icon: BarChart2, label: "קורא את פרופיל המצפנים שלך" },
+  { icon: Database, label: "סורק מאגר המקצועות" },
+  { icon: Calculator, label: "מחשב התאמה אישית" },
+  { icon: Filter, label: "מסנן מועמדים מתאימים" },
+  { icon: Sparkles, label: "שולח ל-AI לניתוח" },
+  { icon: Trophy, label: "AI מדרג לפי הפרופיל שלך" },
   { icon: FileText, label: "מכין את הדוח האישי שלך..." },
 ];
 
@@ -120,7 +120,7 @@ function AnalysisScreen({ currentStep }: { currentStep: number }) {
             <Sparkles className="w-5 h-5 text-primary animate-pulse" />
             <CardTitle className="text-lg">מנתח את הפרופיל שלך...</CardTitle>
           </div>
-          <p className="text-xs text-muted-foreground">מעבד {ANALYSIS_STEPS.length} שלבי ניתוח</p>
+          <p className="text-xs text-muted-foreground">מעבד שלבי ניתוח...</p>
         </CardHeader>
 
         <CardContent>
