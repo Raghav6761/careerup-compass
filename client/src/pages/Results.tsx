@@ -186,6 +186,37 @@ function AnalysisScreen({ currentStep }: { currentStep: number }) {
   );
 }
 
+const RECOMMENDATIONS_CACHE_KEY = 'careerRecommendationsCache';
+
+function hashAnchorScores(scores: Record<string, number>): string {
+  const sorted = Object.keys(scores).sort().map(k => `${k}:${scores[k]}`).join(',');
+  return sorted;
+}
+
+function getCachedRecommendations(scores: Record<string, number>): GeminiRecommendation[] | null {
+  try {
+    const raw = localStorage.getItem(RECOMMENDATIONS_CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw);
+    const hash = hashAnchorScores(scores);
+    if (cache.hash === hash && Array.isArray(cache.recommendations)) {
+      return cache.recommendations as GeminiRecommendation[];
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return null;
+}
+
+function setCachedRecommendations(scores: Record<string, number>, recommendations: GeminiRecommendation[]) {
+  try {
+    const hash = hashAnchorScores(scores);
+    localStorage.setItem(RECOMMENDATIONS_CACHE_KEY, JSON.stringify({ hash, recommendations }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function Results() {
   const [, setLocation] = useLocation();
   const [result, setResult] = useState<QuestionnaireResult | null>(null);
@@ -193,6 +224,7 @@ export default function Results() {
   const [currentStep, setCurrentStep] = useState(0);
   const [showResults, setShowResults] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
+  const [cachedRecs, setCachedRecs] = useState<GeminiRecommendation[] | null>(null);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
@@ -202,6 +234,12 @@ export default function Results() {
       try {
         const parsed = JSON.parse(stored);
         setResult(parsed);
+        const cached = getCachedRecommendations(parsed.anchorScores);
+        if (cached) {
+          setCachedRecs(cached);
+          setAnalysisPhase("done");
+          setShowResults(true);
+        }
       } catch {
         setLocation('/');
       }
@@ -215,14 +253,18 @@ export default function Results() {
       const res = await apiRequest("POST", "/api/career-recommendations", data);
       return res.json() as Promise<{ recommendations: GeminiRecommendation[] }>;
     },
+    onSuccess: (data, variables) => {
+      setCachedRecommendations(variables.anchorScores, data.recommendations);
+    },
   });
 
   useEffect(() => {
     if (!result) return;
+    if (cachedRecs) return;
     if (recommendationMutation.status !== "idle") return;
     const candidates = getTopCareersForProfile(result.anchorScores, 60);
     recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
-  }, [result]);
+  }, [result, cachedRecs]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
   useEffect(() => {
@@ -304,6 +346,7 @@ export default function Results() {
 
   const handleStartOver = () => {
     localStorage.removeItem('careerAnchorResults');
+    localStorage.removeItem(RECOMMENDATIONS_CACHE_KEY);
     setLocation('/questionnaire');
   };
 
@@ -354,7 +397,7 @@ export default function Results() {
     }
   };
 
-  const topCareers = recommendationMutation.data?.recommendations ?? [];
+  const topCareers = cachedRecs ?? recommendationMutation.data?.recommendations ?? [];
 
   const anchorsInResults = Array.from(new Set(topCareers.map(c => c.anchorId)))
     .map(id => careerAnchors.find(a => a.id === id))
