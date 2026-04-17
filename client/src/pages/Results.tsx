@@ -194,6 +194,7 @@ export default function Results() {
   const [currentStep, setCurrentStep] = useState(0);
   const [showResults, setShowResults] = useState(false);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastStepStartTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -239,16 +240,27 @@ export default function Results() {
     };
   }, [analysisPhase, result]);
 
-  // When on last step AND API is done (success or error) → transition to results
+  // Record the timestamp when the last step first becomes active
+  useEffect(() => {
+    if (currentStep === ANALYSIS_STEPS.length - 1 && lastStepStartTimeRef.current === null) {
+      lastStepStartTimeRef.current = Date.now();
+    }
+  }, [currentStep]);
+
+  // When on last step AND API done AND at least STEP_DURATION_MS has elapsed → transition
   useEffect(() => {
     if (analysisPhase !== "analyzing") return;
     if (currentStep < ANALYSIS_STEPS.length - 1) return;
     if (recommendationMutation.isPending) return;
+    if (lastStepStartTimeRef.current === null) return;
+
+    const elapsed = Date.now() - lastStepStartTimeRef.current;
+    const remaining = Math.max(0, STEP_DURATION_MS - elapsed);
 
     const timeout = setTimeout(() => {
       if (stepTimerRef.current) clearInterval(stepTimerRef.current);
       setAnalysisPhase("done");
-    }, 700);
+    }, remaining);
 
     return () => clearTimeout(timeout);
   }, [currentStep, recommendationMutation.isPending, analysisPhase]);
