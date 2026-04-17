@@ -411,30 +411,6 @@ export default function Results() {
                     המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 30 הקריירות שלמעלה נבחרה ודורגה על בסיס פרופיל המצפנים המלא שלך, תוך שקלול כל המצפנים לפי עוצמתם. {result.primaryAnchor.description}
                   </p>
                 </div>
-
-                {/* Attribution */}
-                <div className="pt-3 border-t border-border text-xs text-muted-foreground space-y-1">
-                  <p>
-                    מבוסס על תיאוריית מצפני הקריירה של <strong>Edgar H. Schein</strong> (1978).
-                  </p>
-                  <p>
-                    נתוני מקצועות מתוך{" "}
-                    <strong>O*NET OnLine</strong> — U.S. Department of Labor, Employment and Training Administration.
-                    מורשה תחת{" "}
-                    <a
-                      href="https://creativecommons.org/licenses/by/4.0/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:text-foreground"
-                    >
-                      CC BY 4.0
-                    </a>
-                    .
-                  </p>
-                  <p className="text-muted-foreground/70">
-                    הדוח נוצר ב-{new Date().toLocaleDateString("he-IL", { year: "numeric", month: "long", day: "numeric" })}
-                  </p>
-                </div>
               </div>
             </CardContent>
           </Card>
