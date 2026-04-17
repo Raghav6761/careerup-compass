@@ -8,7 +8,7 @@ const ai = new GoogleGenAI({
   httpOptions: {
     apiVersion: "",
     baseUrl: process.env.AI_INTEGRATIONS_GEMINI_BASE_URL,
-  } as any,
+  },
 });
 
 const ANCHOR_NAMES_HE: Record<string, string> = {
@@ -28,11 +28,14 @@ export async function registerRoutes(
 ): Promise<Server> {
   /**
    * POST /api/career-recommendations
+   *
    * Body: {
-   *   anchorScores: Record<string, number>,       // 8 anchors, score 0–15
-   *   candidates: Array<{ code, title, hebrewTitle, anchorId, relevanceScore }>
+   *   anchorScores: Record<string, number>,         // 8 anchors, score 0–15
+   *   candidates: Array<{ code, hebrewTitle, anchorId, relevanceScore }>
    * }
-   * Returns: Array<{ code, hebrewTitle, anchorId, reason }> — top 20
+   *
+   * Returns: { recommendations: Array<{ code, hebrewTitle, anchorId, reason }> }
+   *   — always exactly 20 items (Gemini picks, fallback fills from candidates)
    */
   app.post("/api/career-recommendations", async (req, res) => {
     try {
@@ -40,51 +43,49 @@ export async function registerRoutes(
         anchorScores: Record<string, number>;
         candidates: Array<{
           code: string;
-          title: string;
           hebrewTitle: string;
           anchorId: string;
           relevanceScore: number;
         }>;
       };
 
-      if (!anchorScores || !candidates || !Array.isArray(candidates)) {
+      if (!anchorScores || !candidates || !Array.isArray(candidates) || candidates.length === 0) {
         return res.status(400).json({ error: "Missing anchorScores or candidates" });
       }
 
-      // Format anchor scores for the prompt (sorted highest first)
-      const sortedAnchors = Object.entries(anchorScores)
+      // Anchor profile summary, sorted highest first
+      const anchorProfile = Object.entries(anchorScores)
         .sort(([, a], [, b]) => b - a)
-        .map(([id, score]) => `${ANCHOR_NAMES_HE[id] ?? id}: ${score}/15`)
+        .map(([id, score]) => `${ANCHOR_NAMES_HE[id] ?? id}:${score}`)
+        .join(" | ");
+
+      // Compact candidate list: "index:code=hebrewName" for each candidate
+      const candidateList = candidates
+        .map((c, i) => `${i + 1}:${c.code}=${c.hebrewTitle}`)
         .join("\n");
 
-      // Compact candidate list: just index and code (shorter prompt = more output budget)
-      const candidateList = candidates
-        .map((c, i) => `${i + 1}:${c.code}`)
-        .join(" ");
+      // Simple pipe-delimited format: resilient to partial truncation
+      const prompt = `Career anchor profile (score/15): ${anchorProfile}
 
-      const prompt = `Career anchor profile (scores out of 15):
-${sortedAnchors}
-
-Candidate occupation codes (${candidates.length} total):
+Candidates (${candidates.length}):
 ${candidateList}
 
-Task: Select and rank the best 20 occupation codes from the list above that best fit this career anchor profile. Consider all anchors weighted by their scores.
+Select and rank exactly 20 candidates that best match this anchor profile.
 
-Reply ONLY with a JSON object, no other text:
-{"top20":["XX-XXXX.XX","XX-XXXX.XX",...]}
+Respond ONLY with 20 lines in this exact format (one per line, no extra text):
+CODE|brief Hebrew reason (2-3 words)
 
-Rules:
-- Exactly 20 codes, ranked best-first
-- Codes must match exactly from the candidate list
-- JSON only, no markdown`;
+Example:
+15-1252.00|מומחיות טכנית
+17-2141.00|הנדסה ואתגר
 
-      // Use streaming to collect the full response and avoid truncation
+Output only the 20 lines, nothing else.`;
+
+      // Streaming to collect the complete response
       const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        config: {
-          maxOutputTokens: 8192,
-        },
+        config: { maxOutputTokens: 8192 },
       });
 
       let raw = "";
@@ -92,33 +93,110 @@ Rules:
         raw += chunk.text ?? "";
       }
 
-      console.log("[career-recommendations] full streamed response length:", raw.length);
-      console.log("[career-recommendations] raw preview:", raw.slice(0, 300));
+      console.log("[career-rec] response length:", raw.length, "| preview:", raw.slice(0, 200));
 
-      // Extract JSON object from the response (handle markdown fences + extra text)
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        throw new Error(`No JSON object found in Gemini response: ${raw.slice(0, 200)}`);
-      }
-      const jsonText = jsonMatch[0];
-
-      const parsed = JSON.parse(jsonText) as { top20: string[] };
-      const codes = parsed.top20 ?? [];
-
-      // Build response by matching codes back to candidates
+      // Parse the pipe-delimited response: "CODE|Hebrew reason" per line
+      // Also handles JSON fallback formats in case Gemini ignores the format instruction
       const codeMap = new Map(candidates.map(c => [c.code, c]));
-      const result = codes.slice(0, 20)
-        .map(code => {
-          const occ = codeMap.get(code);
-          if (!occ) return null;
-          return {
-            code,
-            hebrewTitle: occ.hebrewTitle,
-            anchorId: occ.anchorId,
-            reason: "",
-          };
-        })
-        .filter(Boolean);
+      let geminiPicks: Array<{ code: string; reason: string }> = [];
+
+      // Primary: parse pipe-delimited lines (XX-XXXX.XX|reason)
+      const lines = raw.split(/\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const pipeIdx = line.indexOf("|");
+        if (pipeIdx > 0) {
+          const code = line.slice(0, pipeIdx).trim();
+          const reason = line.slice(pipeIdx + 1).trim();
+          if (codeMap.has(code)) {
+            geminiPicks.push({ code, reason });
+          }
+        }
+      }
+
+      // Fallback A: JSON object with array value (handles {"r":[...]} or {"recommendations":[...]})
+      if (geminiPicks.length < 5) {
+        try {
+          const objMatch = raw.match(/\{[\s\S]*?\}/);
+          if (objMatch) {
+            const obj = JSON.parse(objMatch[0]) as Record<string, unknown>;
+            const arr = (obj["r"] ?? obj["recommendations"] ?? obj["top20"] ??
+              Object.values(obj).find(v => Array.isArray(v))) as unknown[] | undefined;
+            if (Array.isArray(arr)) {
+              geminiPicks = [];
+              for (const item of arr) {
+                if (Array.isArray(item) && item.length >= 1) {
+                  const code = String(item[0]);
+                  const reason = String(item[1] ?? "");
+                  if (codeMap.has(code)) geminiPicks.push({ code, reason });
+                } else if (item && typeof item === "object" && !Array.isArray(item)) {
+                  const o = item as Record<string, string>;
+                  const code = o["code"] ?? o["c"] ?? "";
+                  const reason = o["reason"] ?? o["r"] ?? "";
+                  if (code && codeMap.has(code)) geminiPicks.push({ code, reason });
+                } else if (typeof item === "string" && codeMap.has(item)) {
+                  geminiPicks.push({ code: item, reason: "" });
+                }
+              }
+            }
+          }
+        } catch {
+          // ignore JSON parse errors in fallback
+        }
+      }
+
+      // Fallback B: flat JSON array at top level
+      if (geminiPicks.length < 5) {
+        try {
+          const arrMatch = raw.match(/\[[\s\S]*?\]/);
+          if (arrMatch) {
+            const arr = JSON.parse(arrMatch[0]) as unknown[];
+            const fb: Array<{ code: string; reason: string }> = [];
+            for (const item of arr) {
+              if (typeof item === "string" && codeMap.has(item)) {
+                fb.push({ code: item, reason: "" });
+              } else if (Array.isArray(item) && item.length >= 1) {
+                const code = String(item[0]);
+                const reason = String(item[1] ?? "");
+                if (codeMap.has(code)) fb.push({ code, reason });
+              }
+            }
+            if (fb.length > geminiPicks.length) geminiPicks = fb;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      console.log("[career-rec] picked", geminiPicks.length, "from Gemini");
+
+      // Deduplicate
+      const seen = new Set<string>();
+      geminiPicks = geminiPicks.filter(({ code }) => {
+        if (seen.has(code)) return false;
+        seen.add(code);
+        return true;
+      });
+
+      // Guarantee exactly 20: if Gemini returned fewer, fill from candidates in order
+      if (geminiPicks.length < 20) {
+        for (const c of candidates) {
+          if (geminiPicks.length >= 20) break;
+          if (!seen.has(c.code)) {
+            geminiPicks.push({ code: c.code, reason: "" });
+            seen.add(c.code);
+          }
+        }
+      }
+
+      const result = geminiPicks.slice(0, 20).map(({ code, reason }) => {
+        const occ = codeMap.get(code)!;
+        return {
+          code,
+          hebrewTitle: occ.hebrewTitle,
+          anchorId: occ.anchorId,
+          reason,
+        };
+      });
 
       res.json({ recommendations: result });
     } catch (err) {
