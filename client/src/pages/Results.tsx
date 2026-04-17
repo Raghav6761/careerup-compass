@@ -192,6 +192,7 @@ export default function Results() {
   const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">("analyzing");
   const [currentStep, setCurrentStep] = useState(0);
   const [showResults, setShowResults] = useState(false);
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
@@ -306,8 +307,51 @@ export default function Results() {
     setLocation('/questionnaire');
   };
 
-  const handleExportPDF = () => {
-    window.print();
+  const handleExportPDF = async () => {
+    setIsExportingPDF(true);
+    try {
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
+
+      const pageEl = document.getElementById('results-page');
+      if (!pageEl) return;
+
+      const noPrintEls = pageEl.querySelectorAll<HTMLElement>('.no-print');
+      noPrintEls.forEach(el => (el.style.display = 'none'));
+
+      const canvas = await html2canvas(pageEl, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        scrollY: 0,
+        windowHeight: pageEl.scrollHeight,
+      });
+
+      noPrintEls.forEach(el => (el.style.display = ''));
+
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgW = canvas.width;
+      const imgH = canvas.height;
+      const ratio = pageW / imgW;
+      const scaledH = imgH * ratio;
+
+      let yOffset = 0;
+      while (yOffset < scaledH) {
+        if (yOffset > 0) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, -yOffset, pageW, scaledH);
+        yOffset += pageH;
+      }
+
+      pdf.save('מצפן-הקריירה-תוצאות.pdf');
+    } catch (err) {
+      console.error('PDF export failed:', err);
+    } finally {
+      setIsExportingPDF(false);
+    }
   };
 
   const topCareers = recommendationMutation.data?.recommendations ?? [];
@@ -318,6 +362,7 @@ export default function Results() {
 
   return (
     <div
+      id="results-page"
       className={`min-h-screen bg-background transition-all duration-300 ${
         showResults ? "opacity-100 translate-y-0" : "opacity-0 translate-y-[10px]"
       }`}
@@ -338,9 +383,9 @@ export default function Results() {
               </Button>
             </Link>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2" data-testid="button-export-pdf">
-                <Download className="w-4 h-4" />
-                <span>ייצוא PDF</span>
+              <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={isExportingPDF} className="gap-2" data-testid="button-export-pdf">
+                {isExportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                <span>{isExportingPDF ? 'מייצא...' : 'ייצוא PDF'}</span>
               </Button>
               <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2" data-testid="button-start-over">
                 <RotateCcw className="w-4 h-4" />
