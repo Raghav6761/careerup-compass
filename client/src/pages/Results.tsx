@@ -51,18 +51,13 @@ interface GeminiRecommendation {
   code: string;
   hebrewTitle: string;
   anchorId: string;
+  relevanceScore: number;
   reason: string;
+  rank: number;
 }
 
-function OccupationCard({
-  occ,
-  rank,
-  reason,
-}: {
-  occ: GeminiRecommendation;
-  rank: number;
-  reason?: string;
-}) {
+function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
+  const { rank, reason } = occ;
   const color = anchorColorMap[occ.anchorId] ?? "hsl(217, 91%, 60%)";
   const Icon = anchorIconMap[occ.anchorId] ?? Wrench;
   const anchor = careerAnchors.find(a => a.id === occ.anchorId);
@@ -84,7 +79,7 @@ function OccupationCard({
           {occ.hebrewTitle}
         </p>
         {reason && (
-          <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{reason}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${occ.code}`}>{reason}</p>
         )}
       </div>
       <div
@@ -335,7 +330,7 @@ export default function Results() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <CardTitle className="text-xl">20 הקריירות המומלצות לך</CardTitle>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full" data-testid="badge-ai">
                       <Sparkles className="w-3 h-3" />
                       <span>AI</span>
                     </div>
@@ -406,8 +401,8 @@ export default function Results() {
                   className="grid grid-cols-1 md:grid-cols-2 gap-2"
                   data-testid="careers-list"
                 >
-                  {topCareers.map((occ, idx) => (
-                    <OccupationCard key={occ.code} occ={occ} rank={idx + 1} reason={occ.reason} />
+                  {topCareers.map((occ) => (
+                    <OccupationCard key={occ.code} occ={occ} />
                   ))}
                 </div>
               )}
