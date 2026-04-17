@@ -1,10 +1,12 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download
+  Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
+  Sparkles, Loader2
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -21,6 +23,7 @@ import {
   careerAnchors,
 } from "@/lib/careerAnchors";
 import { getTopCareersForProfile, type RankedOccupation } from "@/lib/anchorSOCMapping";
+import { apiRequest } from "@/lib/queryClient";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
   technical: Wrench,
@@ -44,12 +47,21 @@ const anchorColorMap: Record<string, string> = {
   lifestyle: "hsl(190, 95%, 39%)",
 };
 
+interface GeminiRecommendation {
+  code: string;
+  hebrewTitle: string;
+  anchorId: string;
+  reason: string;
+}
+
 function OccupationCard({
   occ,
   rank,
+  reason,
 }: {
-  occ: RankedOccupation;
+  occ: GeminiRecommendation;
   rank: number;
+  reason?: string;
 }) {
   const color = anchorColorMap[occ.anchorId] ?? "hsl(217, 91%, 60%)";
   const Icon = anchorIconMap[occ.anchorId] ?? Wrench;
@@ -57,11 +69,11 @@ function OccupationCard({
 
   return (
     <div
-      className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors"
+      className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors"
       data-testid={`occupation-card-${occ.code}`}
     >
       <span
-        className="text-sm font-bold tabular-nums shrink-0 w-6 text-center"
+        className="text-sm font-bold tabular-nums shrink-0 w-6 text-center mt-0.5"
         style={{ color }}
         data-testid={`occupation-rank-${occ.code}`}
       >
@@ -71,9 +83,12 @@ function OccupationCard({
         <p className="text-sm font-medium text-foreground leading-snug" data-testid={`occupation-title-${occ.code}`}>
           {occ.hebrewTitle}
         </p>
+        {reason && (
+          <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{reason}</p>
+        )}
       </div>
       <div
-        className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+        className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center mt-0.5"
         style={{ backgroundColor: `${color}20` }}
         title={anchor?.name}
       >
@@ -101,16 +116,19 @@ export default function Results() {
     }
   }, [setLocation]);
 
-  const topCareers = useMemo<RankedOccupation[]>(() => {
-    if (!result) return [];
-    return getTopCareersForProfile(result.anchorScores, 30);
-  }, [result]);
+  const recommendationMutation = useMutation({
+    mutationFn: async (data: { anchorScores: Record<string, number>; candidates: RankedOccupation[] }) => {
+      const res = await apiRequest("POST", "/api/career-recommendations", data);
+      return res.json() as Promise<{ recommendations: GeminiRecommendation[] }>;
+    },
+  });
 
-  // Anchors used in the top 30 list (for the legend) — must be before early return
-  const anchorsInResults = useMemo(() => {
-    const ids = Array.from(new Set(topCareers.map(c => c.anchorId)));
-    return ids.map(id => careerAnchors.find(a => a.id === id)).filter(Boolean) as typeof careerAnchors;
-  }, [topCareers]);
+  useEffect(() => {
+    if (!result) return;
+    if (recommendationMutation.status !== "idle") return;
+    const candidates = getTopCareersForProfile(result.anchorScores, 60);
+    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
+  }, [result]);
 
   if (!result) {
     return (
@@ -146,6 +164,12 @@ export default function Results() {
   const handleExportPDF = () => {
     window.print();
   };
+
+  const topCareers = recommendationMutation.data?.recommendations ?? [];
+
+  const anchorsInResults = Array.from(new Set(topCareers.map(c => c.anchorId)))
+    .map(id => careerAnchors.find(a => a.id === id))
+    .filter(Boolean) as typeof careerAnchors;
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -304,19 +328,27 @@ export default function Results() {
             </CardContent>
           </Card>
 
-          {/* ── Top 30 Careers Card ── */}
+          {/* ── AI Career Recommendations Card ── */}
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <CardTitle className="text-xl mb-1">30 הקריירות המומלצות לך</CardTitle>
+                  <div className="flex items-center gap-2 mb-1">
+                    <CardTitle className="text-xl">20 הקריירות המומלצות לך</CardTitle>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
+                      <Sparkles className="w-3 h-3" />
+                      <span>AI</span>
+                    </div>
+                  </div>
                   <p className="text-sm text-muted-foreground">
-                    מדורגות לפי ההתאמה לפרופיל העוגנים שלך — שילוב של כל עוגניך המובילים
+                    נבחרו ודורגו על ידי AI לפי פרופיל המצפנים הייחודי שלך
                   </p>
                 </div>
-                <Badge variant="outline" className="shrink-0 text-sm px-3 py-1">
-                  {topCareers.length} מקצועות
-                </Badge>
+                {!recommendationMutation.isPending && topCareers.length > 0 && (
+                  <Badge variant="outline" className="shrink-0 text-sm px-3 py-1" data-testid="careers-count-badge">
+                    {topCareers.length} מקצועות
+                  </Badge>
+                )}
               </div>
 
               {/* Legend */}
@@ -345,17 +377,43 @@ export default function Results() {
             </CardHeader>
 
             <CardContent>
-              {topCareers.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">אין נתונים זמינים</p>
-              ) : (
+              {recommendationMutation.isPending && (
+                <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground" data-testid="ai-loading-state">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  <p className="text-sm">מנתח את הפרופיל שלך ומחפש את ההתאמות הטובות ביותר...</p>
+                </div>
+              )}
+
+              {recommendationMutation.isError && (
+                <div className="text-center py-8" data-testid="ai-error-state">
+                  <p className="text-sm text-muted-foreground mb-3">לא ניתן לטעון המלצות כרגע</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const candidates = getTopCareersForProfile(result.anchorScores, 60);
+                      recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
+                    }}
+                    data-testid="button-retry-ai"
+                  >
+                    נסה שוב
+                  </Button>
+                </div>
+              )}
+
+              {!recommendationMutation.isPending && topCareers.length > 0 && (
                 <div
                   className="grid grid-cols-1 md:grid-cols-2 gap-2"
                   data-testid="careers-list"
                 >
                   {topCareers.map((occ, idx) => (
-                    <OccupationCard key={occ.code} occ={occ} rank={idx + 1} />
+                    <OccupationCard key={occ.code} occ={occ} rank={idx + 1} reason={occ.reason} />
                   ))}
                 </div>
+              )}
+
+              {!recommendationMutation.isPending && !recommendationMutation.isError && topCareers.length === 0 && (
+                <p className="text-muted-foreground text-center py-8">אין נתונים זמינים</p>
               )}
             </CardContent>
           </Card>
@@ -408,7 +466,7 @@ export default function Results() {
                 <div className="pt-3 border-t border-border">
                   <h3 className="text-sm font-semibold text-foreground mb-2">פרשנות</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 30 הקריירות שלמעלה נבחרה ודורגה על בסיס פרופיל המצפנים המלא שלך, תוך שקלול כל המצפנים לפי עוצמתם. {result.primaryAnchor.description}
+                    המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 20 הקריירות שלמעלה נבחרה ודורגה על ידי AI על בסיס פרופיל המצפנים המלא שלך, תוך שקלול כל המצפנים לפי עוצמתם. {result.primaryAnchor.description}
                   </p>
                 </div>
               </div>

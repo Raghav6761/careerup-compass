@@ -145,7 +145,7 @@ export interface RankedOccupation {
  */
 export function getTopCareersForProfile(
   anchorScores: Record<string, number>,
-  topN = 30
+  topN = 20
 ): RankedOccupation[] {
   const MAX_ANCHOR_SCORE = 15; // 3 statements × max rating 5
 

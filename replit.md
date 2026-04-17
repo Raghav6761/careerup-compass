@@ -22,7 +22,7 @@ Preferred communication style: Simple, everyday language.
 ### Application Flow
 1. **Home Page** (`/`): Landing page explaining the Career Anchors model with call-to-action to start questionnaire
 2. **Questionnaire Page** (`/questionnaire`): 24 randomized statements rated on 1-5 scale, with tie-breaker mechanism for determining primary anchor
-3. **Results Page** (`/results`): Displays primary anchor, radar chart of all 8 anchors, and O*NET career suggestions
+3. **Results Page** (`/results`): Displays primary anchor, radar chart of all 8 anchors, and 20 AI-ranked career suggestions powered by Gemini
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js
@@ -65,6 +65,9 @@ shared/           # Shared code between client and server
 
 ### Data Sources
 - **O*NET OnLine**: Career data taxonomy for matching anchors to occupations (linked externally to https://www.onetonline.org/)
+
+### AI Integration
+- **Gemini AI** (via Replit AI Integrations): Powers the career recommendations ranking. The backend pre-filters 60 candidates using the static algorithm, then calls `POST /api/career-recommendations` which sends them to Gemini (`gemini-2.5-flash` model) for intelligent selection and ranking of the top 20. Uses env vars `AI_INTEGRATIONS_GEMINI_BASE_URL` and `AI_INTEGRATIONS_GEMINI_API_KEY` (auto-managed by Replit, no external key required).
 
 ### Development Tools
 - **Replit Plugins**: Vite plugins for development banner, cartographer, and runtime error overlay (development only)
