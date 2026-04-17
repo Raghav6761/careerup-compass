@@ -60,15 +60,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         .map((c, i) => `${i + 1}. ${c.code} — ${c.hebrewTitle}`)
         .join("\n");
 
-      const prompt = `Career anchor profile (score/15): ${anchorProfile}
+      const prompt = `המשתמש הוא ישראלי המחפש קריירה בשוק העבודה הישראלי.
+פרופיל מצפני קריירה (ציון מתוך 15): ${anchorProfile}
 
-Candidates:
+מהרשימה הבאה, בחר ודרג בדיוק 20 מקצועות המתאימים ביותר —
+לפי פרופיל המצפנים האישי ולפי ביקוש גבוה בשוק העבודה הישראלי כיום וצפי ביקוש גבוה בשנים הקרובות.
+
+מועמדים:
 ${candidateList}
 
-Select and rank exactly 20 best-matching candidates. Respond with ONLY a JSON array of exactly 20 objects:
-[{"code":"XX-XXXX.XX","reason":"2-3 Hebrew words"},...]
+החזר ONLY מערך JSON של בדיוק 20 אובייקטים:
+[{"code":"XX-XXXX.XX","reason":"משפט קצר בעברית המסביר למה המקצוע מתאים לפרופיל"},...]
 
-Use only codes from the candidate list above. JSON only, no markdown.`;
+השתמש רק בקודים מהרשימה למעלה. JSON בלבד, ללא markdown.`;
 
       const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
