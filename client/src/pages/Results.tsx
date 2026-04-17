@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
-  Sparkles, Loader2
+  Sparkles, Loader2, BarChart2, Database, Calculator, Filter, FileText, CheckCircle
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -46,6 +46,18 @@ const anchorColorMap: Record<string, string> = {
   challenge: "hsl(25, 95%, 53%)",
   lifestyle: "hsl(190, 95%, 39%)",
 };
+
+const ANALYSIS_STEPS = [
+  { icon: BarChart2, label: "קורא את ציוני 8 המצפנים שלך" },
+  { icon: Database, label: "סורק 923 מקצועות מ-O*NET" },
+  { icon: Calculator, label: "מחשב ציוני התאמה אישיים" },
+  { icon: Filter, label: "בוחר 60 מועמדים מובילים" },
+  { icon: Sparkles, label: "שולח ל-AI לניתוח עמוק" },
+  { icon: Trophy, label: "AI מדרג לפי הפרופיל הייחודי שלך" },
+  { icon: FileText, label: "מכין את הדוח האישי שלך..." },
+];
+
+const STEP_DURATION_MS = 3500;
 
 interface GeminiRecommendation {
   code: string;
@@ -93,9 +105,95 @@ function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
   );
 }
 
+function AnalysisScreen({ currentStep }: { currentStep: number }) {
+  return (
+    <div
+      className="min-h-screen bg-background flex flex-col items-center justify-center p-4"
+      dir="rtl"
+      data-testid="analysis-screen"
+    >
+      <img src={logoSrc} alt="מצפן הקריירה" className="h-10 w-auto mb-8" />
+
+      <Card className="w-full max-w-sm shadow-lg">
+        <CardHeader className="pb-3 text-center">
+          <div className="flex items-center justify-center gap-2 mb-1">
+            <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+            <CardTitle className="text-lg">מנתח את הפרופיל שלך...</CardTitle>
+          </div>
+          <p className="text-xs text-muted-foreground">מעבד {ANALYSIS_STEPS.length} שלבי ניתוח</p>
+        </CardHeader>
+
+        <CardContent>
+          <div className="space-y-3">
+            {ANALYSIS_STEPS.map((step, index) => {
+              const status: "done" | "active" | "waiting" =
+                index < currentStep ? "done" : index === currentStep ? "active" : "waiting";
+              const StepIcon = step.icon;
+
+              return (
+                <div
+                  key={index}
+                  className={`flex items-center gap-3 transition-all duration-500 ${
+                    status === "waiting" ? "opacity-30" : "opacity-100"
+                  }`}
+                  data-testid={`analysis-step-${index}`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300 ${
+                      status === "done"
+                        ? "bg-green-500/10"
+                        : status === "active"
+                        ? "bg-primary/10"
+                        : "bg-muted"
+                    }`}
+                  >
+                    {status === "done" ? (
+                      <CheckCircle className="w-4 h-4 text-green-500" />
+                    ) : (
+                      <StepIcon
+                        className={`w-4 h-4 ${
+                          status === "active" ? "text-primary animate-pulse" : "text-muted-foreground"
+                        }`}
+                      />
+                    )}
+                  </div>
+
+                  <span
+                    className={`flex-1 text-sm transition-colors duration-300 ${
+                      status === "done"
+                        ? "text-foreground"
+                        : status === "active"
+                        ? "text-foreground font-medium"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+
+                  {status === "active" && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-primary shrink-0" />
+                  )}
+
+                  <span className="sr-only" data-testid={`analysis-step-${index}-status`}>
+                    {status}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function Results() {
   const [, setLocation] = useLocation();
   const [result, setResult] = useState<QuestionnaireResult | null>(null);
+  const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">("analyzing");
+  const [currentStep, setCurrentStep] = useState(0);
+  const [showResults, setShowResults] = useState(false);
+  const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -125,12 +223,53 @@ export default function Results() {
     recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
   }, [result]);
 
+  // Advance through steps 0–5 on a timer; step 6 waits for the API
+  useEffect(() => {
+    if (analysisPhase !== "analyzing" || !result) return;
+
+    stepTimerRef.current = setInterval(() => {
+      setCurrentStep(prev => {
+        if (prev < ANALYSIS_STEPS.length - 1) return prev + 1;
+        return prev;
+      });
+    }, STEP_DURATION_MS);
+
+    return () => {
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+    };
+  }, [analysisPhase, result]);
+
+  // When on last step AND API is done (success or error) → transition to results
+  useEffect(() => {
+    if (analysisPhase !== "analyzing") return;
+    if (currentStep < ANALYSIS_STEPS.length - 1) return;
+    if (recommendationMutation.isPending) return;
+
+    const timeout = setTimeout(() => {
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+      setAnalysisPhase("done");
+    }, 700);
+
+    return () => clearTimeout(timeout);
+  }, [currentStep, recommendationMutation.isPending, analysisPhase]);
+
+  // Trigger fade-in after results are mounted
+  useEffect(() => {
+    if (analysisPhase === "done") {
+      requestAnimationFrame(() => setShowResults(true));
+    }
+  }, [analysisPhase]);
+
   if (!result) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">טוען...</div>
       </div>
     );
+  }
+
+  if (analysisPhase === "analyzing") {
+    return <AnalysisScreen currentStep={currentStep} />;
   }
 
   const getShortLabel = (name: string) => {
@@ -167,7 +306,12 @@ export default function Results() {
     .filter(Boolean) as typeof careerAnchors;
 
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
+    <div
+      className={`min-h-screen bg-background transition-all duration-300 ${
+        showResults ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+      }`}
+      dir="rtl"
+    >
       {/* ── Header ── */}
       <div className="py-4 px-4">
         <div className="relative max-w-4xl mx-auto">
@@ -339,7 +483,7 @@ export default function Results() {
                     נבחרו ודורגו על ידי AI לפי פרופיל המצפנים הייחודי שלך
                   </p>
                 </div>
-                {!recommendationMutation.isPending && topCareers.length > 0 && (
+                {topCareers.length > 0 && (
                   <Badge variant="outline" className="shrink-0 text-sm px-3 py-1" data-testid="careers-count-badge">
                     {topCareers.length} מקצועות
                   </Badge>
@@ -372,13 +516,6 @@ export default function Results() {
             </CardHeader>
 
             <CardContent>
-              {recommendationMutation.isPending && (
-                <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground" data-testid="ai-loading-state">
-                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                  <p className="text-sm">מנתח את הפרופיל שלך ומחפש את ההתאמות הטובות ביותר...</p>
-                </div>
-              )}
-
               {recommendationMutation.isError && (
                 <div className="text-center py-8" data-testid="ai-error-state">
                   <p className="text-sm text-muted-foreground mb-3">לא ניתן לטעון המלצות כרגע</p>
@@ -396,7 +533,7 @@ export default function Results() {
                 </div>
               )}
 
-              {!recommendationMutation.isPending && topCareers.length > 0 && (
+              {topCareers.length > 0 && (
                 <div
                   className="grid grid-cols-1 md:grid-cols-2 gap-2"
                   data-testid="careers-list"
@@ -407,7 +544,7 @@ export default function Results() {
                 </div>
               )}
 
-              {!recommendationMutation.isPending && !recommendationMutation.isError && topCareers.length === 0 && (
+              {!recommendationMutation.isError && topCareers.length === 0 && (
                 <p className="text-muted-foreground text-center py-8">אין נתונים זמינים</p>
               )}
             </CardContent>
