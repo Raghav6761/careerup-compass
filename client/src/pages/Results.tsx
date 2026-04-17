@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
-  Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle
+  Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -347,6 +347,11 @@ export default function Results() {
   const handleStartOver = () => {
     localStorage.removeItem('careerAnchorResults');
     localStorage.removeItem(RECOMMENDATIONS_CACHE_KEY);
+    localStorage.removeItem('questionnaireProgress');
+    setLocation('/questionnaire');
+  };
+
+  const handleChangeAnswers = () => {
     setLocation('/questionnaire');
   };
 
@@ -429,6 +434,10 @@ export default function Results() {
               <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={isExportingPDF} className="gap-2" data-testid="button-export-pdf">
                 {isExportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 <span>{isExportingPDF ? 'מייצא...' : 'ייצוא PDF'}</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleChangeAnswers} className="gap-2" data-testid="button-change-answers">
+                <PenLine className="w-4 h-4" />
+                <span>שנה תשובות</span>
               </Button>
               <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2" data-testid="button-start-over">
                 <RotateCcw className="w-4 h-4" />
