@@ -236,6 +236,7 @@ export default function Results() {
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const chatTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -338,17 +339,15 @@ export default function Results() {
     }
   }, [analysisPhase]);
 
-  // Welcome message when chat opens (first time)
+  // Welcome message + scroll to top of chat when opened
   useEffect(() => {
-    if (chatOpen && chatMessages.length === 0) {
-      setChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי פרופיל המצפנים שלך. מה תרצה לדעת?" }]);
+    if (chatOpen) {
+      if (chatMessages.length === 0) {
+        setChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי פרופיל המצפנים שלך. מה תרצה לדעת?" }]);
+      }
+      setTimeout(() => chatTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     }
   }, [chatOpen]);
-
-  // Auto-scroll chat to bottom
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages]);
 
   const handleSendChat = async () => {
     if (!chatInput.trim() || chatLoading || !result) return;
@@ -714,7 +713,7 @@ export default function Results() {
 
               {/* ── Inline AI Chat ── */}
               {chatOpen && (
-                <div className="mt-4 border-t border-border pt-4" data-testid="inline-chat">
+                <div ref={chatTopRef} className="mt-4 border-t border-border pt-4" data-testid="inline-chat">
                   <div
                     className="flex flex-col gap-2 max-h-72 overflow-y-auto mb-3"
                     data-testid="chat-messages"
