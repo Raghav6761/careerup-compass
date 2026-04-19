@@ -86,6 +86,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
 ענה תמיד בעברית. היה קצר, ברור וממוקד.`;
 
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders();
+
     try {
       const contents = [
         { role: "user" as const, parts: [{ text: systemPrompt }] },
@@ -97,17 +102,25 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         { role: "user" as const, parts: [{ text: message }] },
       ];
 
-      const response = await ai.models.generateContent({
+      const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
         contents,
         config: { maxOutputTokens: 1024 },
       });
 
-      const reply = response.text ?? "מצטערים, לא ניתן לקבל תגובה כרגע.";
-      res.json({ reply });
+      for await (const chunk of stream) {
+        const text = chunk.text ?? "";
+        if (text) {
+          res.write(`data: ${JSON.stringify({ text })}\n\n`);
+        }
+      }
+
+      res.write(`data: [DONE]\n\n`);
+      res.end();
     } catch (err) {
       console.error("[chat] error:", err);
-      res.status(500).json({ error: "Failed to generate reply" });
+      res.write(`data: ${JSON.stringify({ error: "Failed to generate reply" })}\n\n`);
+      res.end();
     }
   });
 

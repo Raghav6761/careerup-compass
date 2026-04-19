@@ -342,31 +342,87 @@ export default function Results() {
   const handleSendChat = async () => {
     if (!chatInput.trim() || chatLoading || !result) return;
     const userText = chatInput.trim();
-    const userMsg = { role: "user" as const, text: userText };
     const historyBeforeSend = chatMessages;
-    setChatMessages(prev => [...prev, userMsg]);
+    setChatMessages(prev => [...prev, { role: "user" as const, text: userText }]);
     setChatInput("");
     setChatLoading(true);
+
+    const streamingIndex = historyBeforeSend.length + 1;
+    setChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
+
     try {
-      const res = await apiRequest("POST", "/api/chat", {
-        message: userText,
-        history: historyBeforeSend,
-        context: {
-          anchorScores: result.anchorScores,
-          primaryAnchorId: result.primaryAnchor.id,
-          primaryAnchorName: result.primaryAnchor.name,
-          secondaryAnchorName: result.secondaryAnchor?.name,
-          allAnchorsRanked: result.allAnchorsRanked.map(item => ({
-            id: item.anchor.id,
-            name: item.anchor.name,
-            score: item.score,
-          })),
-        },
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: userText,
+          history: historyBeforeSend,
+          context: {
+            anchorScores: result.anchorScores,
+            primaryAnchorId: result.primaryAnchor.id,
+            primaryAnchorName: result.primaryAnchor.name,
+            secondaryAnchorName: result.secondaryAnchor?.name,
+            allAnchorsRanked: result.allAnchorsRanked.map(item => ({
+              id: item.anchor.id,
+              name: item.anchor.name,
+              score: item.score,
+            })),
+          },
+        }),
       });
-      const data = await res.json();
-      setChatMessages(prev => [...prev, { role: "model" as const, text: data.reply ?? "שגיאה בקבלת תגובה" }]);
+
+      if (!res.ok || !res.body) {
+        setChatMessages(prev =>
+          prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m)
+        );
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let accumulatedText = "";
+      let streamDone = false;
+
+      while (!streamDone) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = line.slice(6).trim();
+          if (payload === "[DONE]") {
+            streamDone = true;
+            break;
+          }
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed.error) {
+              accumulatedText = "מצטערים, אירעה שגיאה. אנא נסה שוב.";
+              streamDone = true;
+            } else if (parsed.text) {
+              accumulatedText += parsed.text;
+            }
+            setChatMessages(prev =>
+              prev.map((m, i) => i === streamingIndex ? { ...m, text: accumulatedText } : m)
+            );
+          } catch {
+            // ignore malformed SSE lines
+          }
+        }
+      }
+
+      if (!accumulatedText) {
+        setChatMessages(prev =>
+          prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, לא התקבלה תגובה." } : m)
+        );
+      }
     } catch {
-      setChatMessages(prev => [...prev, { role: "model" as const, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." }]);
+      setChatMessages(prev =>
+        prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m)
+      );
     } finally {
       setChatLoading(false);
     }
@@ -811,29 +867,34 @@ export default function Results() {
           className="flex-1 overflow-y-auto p-4 space-y-3"
           data-testid="chat-messages"
         >
-          {chatMessages.map((msg, i) => (
-            <div
-              key={i}
-              className={`flex ${msg.role === "user" ? "justify-start" : "justify-end"}`}
-            >
+          {chatMessages.map((msg, i) => {
+            const isStreamingMsg = chatLoading && msg.role === "model" && i === chatMessages.length - 1;
+            return (
               <div
-                className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "bg-primary/10 text-primary rounded-tr-sm"
-                    : "bg-muted text-foreground rounded-tl-sm"
-                }`}
+                key={i}
+                className={`flex ${msg.role === "user" ? "justify-start" : "justify-end"}`}
               >
-                {msg.text}
+                <div
+                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                    msg.role === "user"
+                      ? "bg-primary/10 text-primary rounded-tr-sm"
+                      : "bg-muted text-foreground rounded-tl-sm"
+                  }`}
+                >
+                  {isStreamingMsg && !msg.text ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  ) : (
+                    <>
+                      {msg.text}
+                      {isStreamingMsg && (
+                        <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse ml-0.5 align-middle" />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-          {chatLoading && (
-            <div className="flex justify-end">
-              <div className="bg-muted rounded-2xl rounded-tl-sm px-3 py-2">
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              </div>
-            </div>
-          )}
+            );
+          })}
           <div ref={chatEndRef} />
         </div>
 
