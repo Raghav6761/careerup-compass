@@ -629,7 +629,7 @@ export default function Results() {
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
                 <Button
-                  variant={chatOpen ? "secondary" : "outline"}
+                  variant={chatOpen ? "secondary" : "default"}
                   size="sm"
                   onClick={() => setChatOpen(v => !v)}
                   className="flex items-center gap-1.5 text-sm"
