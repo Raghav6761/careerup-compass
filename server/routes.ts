@@ -20,12 +20,7 @@ const ANCHOR_NAMES_HE: Record<string, string> = {
   lifestyle: "אורח חיים משולב",
 };
 
-const candidateSchema = z.object({
-  code: z.string(),
-  hebrewTitle: z.string(),
-  anchorId: z.string(),
-  relevanceScore: z.number(),
-});
+const VALID_ANCHORS = new Set(Object.keys(ANCHOR_NAMES_HE));
 
 const userProfileSchema = z.object({
   status: z.string().optional(),
@@ -40,18 +35,23 @@ const userProfileSchema = z.object({
 
 const requestSchema = z.object({
   anchorScores: z.record(z.string(), z.number()),
-  candidates: z.array(candidateSchema).min(1),
   userProfile: userProfileSchema,
 });
 
 const geminiPickSchema = z.array(
-  z.object({ code: z.string(), reason: z.string().default("") })
+  z.object({
+    title: z.string(),
+    anchor: z.string().default("technical"),
+    reason: z.string().default(""),
+  })
 );
 
-export type RankedOccupation = z.infer<typeof candidateSchema> & {
+export interface GeminiCareer {
+  hebrewTitle: string;
+  anchorId: string;
   reason: string;
   rank: number;
-};
+}
 
 const chatRequestSchema = z.object({
   message: z.string().min(1),
@@ -130,17 +130,13 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       return res.status(400).json({ error: "Invalid request body" });
     }
 
-    const { anchorScores, candidates, userProfile } = body.data;
+    const { anchorScores, userProfile } = body.data;
 
     try {
       const anchorProfile = Object.entries(anchorScores)
         .sort(([, a], [, b]) => b - a)
         .map(([id, score]) => `${ANCHOR_NAMES_HE[id] ?? id}:${score}`)
         .join(" | ");
-
-      const candidateList = candidates
-        .map((c, i) => `${i + 1}. ${c.code} — ${c.hebrewTitle}`)
-        .join("\n");
 
       const profileLines: string[] = [];
       if (userProfile?.status) profileLines.push(`- סטטוס: ${userProfile.status}`);
@@ -152,8 +148,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         profileLines.push(`- השכלה: ${eduStr}`);
       }
       if (userProfile?.ageRange) profileLines.push(`- טווח גיל: ${userProfile.ageRange}`);
-      if (userProfile?.passions) profileLines.push(`- תחומי עניין/תחביבים: ${userProfile.passions}`);
-      if (userProfile?.currentRole) profileLines.push(`- תיאור עצמי: ${userProfile.currentRole}`);
+      if (userProfile?.passions) profileLines.push(`- תחומי עניין ותיאור עצמי: ${userProfile.passions}`);
+      if (userProfile?.currentRole) profileLines.push(`- רקע ותפקיד נוכחי: ${userProfile.currentRole}`);
       if (userProfile?.cvText) profileLines.push(`- קורות חיים (תמצית):\n${userProfile.cvText.slice(0, 2000)}`);
 
       const personalSection = profileLines.length > 0
@@ -161,40 +157,40 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         : "";
 
       const filteringRules = profileLines.length > 0 ? `
-כללי סינון חובה — יש לקיים את כולם לפני הדירוג:
-1. התאמת השכלה: בחר ONLY מקצועות שדורשים רמת השכלה התואמת את זו שצוינה.
-   - אם השכלה = "ללא תואר" → הוצא מקצועות שדורשים תואר אקדמי.
-   - אם השכלה = "תעודה / הנדסאי" → העדף מקצועות טכניים-מקצועיים; הוצא מקצועות שדורשים תואר אקדמי.
-   - אם השכלה = "תואר ראשון" או "תואר שני ומעלה" → הוצא מקצועות שדורשים הכשרה מקצועית בלבד כגון כבאי, שוטר, נהג, מאבטח, טבח, ספר.
+כללי סינון חובה:
+1. התאמת השכלה: בחר מקצועות שדורשים רמת השכלה התואמת את זו שצוינה.
+   - "ללא תואר" → אל תציע מקצועות הדורשים תואר אקדמי.
+   - "תעודה / הנדסאי" → העדף מקצועות טכניים-מקצועיים.
+   - "תואר ראשון" / "תואר שני ומעלה" → אל תציע מקצועות שדורשים הכשרה מקצועית בלבד (כבאי, שוטר, נהג, טבח וכד').
 2. התאמת מטרה:
-   - "להתקדם בתחום הנוכחי" → תן עדיפות למקצועות בהמשך ישיר לרקע הקיים.
-   - "כניסה לתחום חדש או שינוי קריירה" → תן עדיפות למקצועות שניתן להיכנס אליהם מתחומים אחרים.
-   - "לעבוד משכיר לעצמאי/פרילנס" → תן עדיפות למקצועות עם פוטנציאל עצמאי גבוה.
-   - "לעבור מעצמאי לשכר" → תן עדיפות למקצועות ארגוניים/חברות.
-   - "להיות גם שכיר וגם עצמאי" → תן עדיפות למקצועות היברידיים.
-3. רקע מקצועי: אם סופקו קורות חיים או תיאור עצמי — עיין בהם ותן עדיפות למקצועות שדורשים מיומנויות דומות לאלה שהמשתמש כבר מחזיק.
-4. ביקוש: בחר מקצועות עם ביקוש גבוה בשוק העבודה הישראלי כיום וצפי ביקוש גבוה בשנים הקרובות.
-` : `
-בחר מקצועות עם ביקוש גבוה בשוק העבודה הישראלי כיום וצפי ביקוש גבוה בשנים הקרובות.
-`;
+   - "להתקדם בתחום הנוכחי" → תן עדיפות למקצועות המשך ישיר.
+   - "כניסה לתחום חדש" / "שינוי קריירה" → תן עדיפות למקצועות שניתן להיכנס אליהם מרקע אחר.
+   - "לעבוד משכיר לעצמאי/פרילנס" → תן עדיפות למקצועות עם פוטנציאל עצמאי.
+   - "לעבור מעצמאי לשכר" → תן עדיפות למקצועות ארגוניים.
+3. רקע מקצועי: אם צוינו קורות חיים או רקע — תן עדיפות למקצועות שדורשים מיומנויות דומות.
+` : "";
 
-      const prompt = `המשתמש הוא ישראלי המחפש קריירה בשוק העבודה הישראלי.
+      const prompt = `אתה יועץ קריירה ישראלי מומחה.
+
 פרופיל מצפני קריירה (ציון מתוך 15): ${anchorProfile}
 ${personalSection}${filteringRules}
-מהרשימה הבאה בחר ודרג בדיוק 20 מקצועות המקיימים את כל כללי הסינון לעיל ומתאימים ביותר לפרופיל המצפנים האישי.
+המשימה: הצע בדיוק 20 קריירות שיש להן ביקוש גבוה בשוק העבודה הישראלי ב-2025 ובשנים הקרובות (2026-2028), ומתאימות לפרופיל המצפנים והפרופיל האישי של המשתמש.
 
-מועמדים:
-${candidateList}
+הקפד:
+- שמות המקצועות יהיו בעברית ברורה שמוכרת בישראל (לדוגמה: "מהנדס תוכנה", "אנליסט נתונים", "מנהל מוצר")
+- בחר מקצועות עם ביקוש אמיתי וצמיחה בשוק הישראלי בלבד
+- לכל מקצוע ציין את מצפן הקריירה הדומיננטי (אחד מ: technical, managerial, autonomy, security, entrepreneurial, service, challenge, lifestyle)
+- הסיבה תהיה משפט אחד קצר שמסביר למה המקצוע מתאים לפרופיל הספציפי הזה
 
 החזר ONLY מערך JSON של בדיוק 20 אובייקטים:
-[{"code":"XX-XXXX.XX","reason":"משפט קצר בעברית המסביר למה המקצוע מתאים לפרופיל"},...]
+[{"title":"שם המקצוע בעברית","anchor":"technical","reason":"סיבה קצרה בעברית"},...]
 
-השתמש רק בקודים מהרשימה למעלה. JSON בלבד, ללא markdown.`;
+JSON בלבד, ללא markdown.`;
 
       const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        config: { maxOutputTokens: 8192 },
+        config: { maxOutputTokens: 4096 },
       });
 
       let raw = "";
@@ -202,15 +198,14 @@ ${candidateList}
         raw += chunk.text ?? "";
       }
 
-      const codeMap = new Map(candidates.map(c => [c.code, c]));
-      let geminiPicks: Array<{ code: string; reason: string }> = [];
+      let geminiPicks: Array<{ title: string; anchor: string; reason: string }> = [];
 
       const arrayMatch = raw.match(/\[[\s\S]*\]/);
       if (arrayMatch) {
         try {
           const parsed = geminiPickSchema.safeParse(JSON.parse(arrayMatch[0]));
           if (parsed.success) {
-            geminiPicks = parsed.data.filter(p => codeMap.has(p.code));
+            geminiPicks = parsed.data;
           } else {
             console.warn("[career-rec] Gemini response did not match expected schema");
           }
@@ -221,18 +216,10 @@ ${candidateList}
         console.warn("[career-rec] No JSON array found in Gemini response");
       }
 
-      const seen = new Set(geminiPicks.map(p => p.code));
-      for (const c of candidates) {
-        if (geminiPicks.length >= 20) break;
-        if (!seen.has(c.code)) {
-          geminiPicks.push({ code: c.code, reason: "" });
-          seen.add(c.code);
-        }
-      }
-
-      const recommendations: RankedOccupation[] = geminiPicks.slice(0, 20).map(({ code, reason }, idx) => ({
-        ...codeMap.get(code)!,
-        reason,
+      const recommendations: GeminiCareer[] = geminiPicks.slice(0, 20).map((p, idx) => ({
+        hebrewTitle: p.title,
+        anchorId: VALID_ANCHORS.has(p.anchor) ? p.anchor : "technical",
+        reason: p.reason,
         rank: idx + 1,
       }));
 

@@ -25,7 +25,6 @@ import {
   type QuestionnaireResult,
   careerAnchors,
 } from "@/lib/careerAnchors";
-import { getTopCareersForProfile, type RankedOccupation } from "@/lib/anchorSOCMapping";
 import { apiRequest } from "@/lib/queryClient";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
@@ -62,10 +61,8 @@ const ANALYSIS_STEPS = [
 const STEP_DURATION_MS = 3500;
 
 interface GeminiRecommendation {
-  code: string;
   hebrewTitle: string;
   anchorId: string;
-  relevanceScore: number;
   reason: string;
   rank: number;
 }
@@ -79,21 +76,21 @@ function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
   return (
     <div
       className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors"
-      data-testid={`occupation-card-${occ.code}`}
+      data-testid={`occupation-card-${rank}`}
     >
       <span
         className="text-sm font-bold tabular-nums shrink-0 w-6 text-center mt-0.5"
         style={{ color }}
-        data-testid={`occupation-rank-${occ.code}`}
+        data-testid={`occupation-rank-${rank}`}
       >
         {rank}
       </span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground leading-snug" data-testid={`occupation-title-${occ.code}`}>
+        <p className="text-sm font-medium text-foreground leading-snug" data-testid={`occupation-title-${rank}`}>
           {occ.hebrewTitle}
         </p>
         {reason && (
-          <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${occ.code}`}>{reason}</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${rank}`}>{reason}</p>
         )}
       </div>
       <div
@@ -259,7 +256,7 @@ export default function Results() {
   }, [setLocation]);
 
   const recommendationMutation = useMutation({
-    mutationFn: async (data: { anchorScores: Record<string, number>; candidates: RankedOccupation[]; userProfile?: object }) => {
+    mutationFn: async (data: { anchorScores: Record<string, number>; userProfile?: object }) => {
       const res = await apiRequest("POST", "/api/career-recommendations", data);
       return res.json() as Promise<{ recommendations: GeminiRecommendation[] }>;
     },
@@ -276,19 +273,8 @@ export default function Results() {
     if (!result) return;
     if (cachedRecs) return;
     if (recommendationMutation.status !== "idle") return;
-    const rawCandidates = getTopCareersForProfile(result.anchorScores, 100);
     const profile = getUserProfile();
-    const education: string = profile?.education ?? "";
-    const EXCLUDED_SOC_GROUPS: Record<string, string[]> = {
-      "תואר ראשון":      ["33","35","37","39","43","45","47","49","51","53","55"],
-      "תואר שני ומעלה":  ["33","35","37","39","43","45","47","49","51","53","55"],
-      "תעודה / הנדסאי":  ["35","37","45","55"],
-    };
-    const excludedGroups = EXCLUDED_SOC_GROUPS[education] ?? [];
-    const candidates = excludedGroups.length > 0
-      ? rawCandidates.filter(c => !excludedGroups.includes(c.groupCode)).slice(0, 60)
-      : rawCandidates.slice(0, 60);
-    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: profile });
+    recommendationMutation.mutate({ anchorScores: result.anchorScores, userProfile: profile });
   }, [result, cachedRecs]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
@@ -834,8 +820,7 @@ export default function Results() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const candidates = getTopCareersForProfile(result.anchorScores, 60);
-                      recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: getUserProfile() });
+                      recommendationMutation.mutate({ anchorScores: result.anchorScores, userProfile: getUserProfile() });
                     }}
                     data-testid="button-retry-ai"
                   >
@@ -850,7 +835,7 @@ export default function Results() {
                   data-testid="careers-list"
                 >
                   {topCareers.map((occ) => (
-                    <OccupationCard key={occ.code} occ={occ} />
+                    <OccupationCard key={occ.rank} occ={occ} />
                   ))}
                 </div>
               )}
