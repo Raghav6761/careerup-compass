@@ -258,7 +258,7 @@ export default function Results() {
   }, [setLocation]);
 
   const recommendationMutation = useMutation({
-    mutationFn: async (data: { anchorScores: Record<string, number>; candidates: RankedOccupation[] }) => {
+    mutationFn: async (data: { anchorScores: Record<string, number>; candidates: RankedOccupation[]; userProfile?: object }) => {
       const res = await apiRequest("POST", "/api/career-recommendations", data);
       return res.json() as Promise<{ recommendations: GeminiRecommendation[] }>;
     },
@@ -267,12 +267,16 @@ export default function Results() {
     },
   });
 
+  const getUserProfile = () => {
+    try { return JSON.parse(localStorage.getItem('userProfile') || '{}'); } catch { return {}; }
+  };
+
   useEffect(() => {
     if (!result) return;
     if (cachedRecs) return;
     if (recommendationMutation.status !== "idle") return;
     const candidates = getTopCareersForProfile(result.anchorScores, 60);
-    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
+    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: getUserProfile() });
   }, [result, cachedRecs]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
@@ -402,6 +406,7 @@ export default function Results() {
     localStorage.removeItem('careerAnchorResults');
     localStorage.removeItem(RECOMMENDATIONS_CACHE_KEY);
     localStorage.removeItem('questionnaireProgress');
+    localStorage.removeItem('userProfile');
     setLocation('/questionnaire');
   };
 
@@ -699,7 +704,7 @@ export default function Results() {
                     size="sm"
                     onClick={() => {
                       const candidates = getTopCareersForProfile(result.anchorScores, 60);
-                      recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates });
+                      recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: getUserProfile() });
                     }}
                     data-testid="button-retry-ai"
                   >

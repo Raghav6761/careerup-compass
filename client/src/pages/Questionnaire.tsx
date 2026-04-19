@@ -104,7 +104,7 @@ export default function Questionnaire() {
       currentIndex: 0,
       statementIds: statements.map(s => s.id),
     }));
-    setLocation('/results');
+    setLocation('/profile');
   };
 
   const checkResultsAndProceed = () => {

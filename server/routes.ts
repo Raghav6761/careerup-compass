@@ -27,9 +27,21 @@ const candidateSchema = z.object({
   relevanceScore: z.number(),
 });
 
+const userProfileSchema = z.object({
+  status: z.string().optional(),
+  goal: z.string().optional(),
+  education: z.string().optional(),
+  educationDetails: z.string().optional(),
+  ageRange: z.string().optional(),
+  passions: z.string().optional(),
+  currentRole: z.string().optional(),
+  cvText: z.string().optional(),
+}).optional();
+
 const requestSchema = z.object({
   anchorScores: z.record(z.string(), z.number()),
   candidates: z.array(candidateSchema).min(1),
+  userProfile: userProfileSchema,
 });
 
 const geminiPickSchema = z.array(
@@ -105,7 +117,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       return res.status(400).json({ error: "Invalid request body" });
     }
 
-    const { anchorScores, candidates } = body.data;
+    const { anchorScores, candidates, userProfile } = body.data;
 
     try {
       const anchorProfile = Object.entries(anchorScores)
@@ -117,11 +129,29 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         .map((c, i) => `${i + 1}. ${c.code} — ${c.hebrewTitle}`)
         .join("\n");
 
+      const profileLines: string[] = [];
+      if (userProfile?.status) profileLines.push(`- סטטוס: ${userProfile.status}`);
+      if (userProfile?.goal) profileLines.push(`- מטרה: ${userProfile.goal}`);
+      if (userProfile?.education) {
+        const eduStr = userProfile.educationDetails
+          ? `${userProfile.education} — ${userProfile.educationDetails}`
+          : userProfile.education;
+        profileLines.push(`- השכלה: ${eduStr}`);
+      }
+      if (userProfile?.ageRange) profileLines.push(`- טווח גיל: ${userProfile.ageRange}`);
+      if (userProfile?.passions) profileLines.push(`- תחומי עניין/תחביבים: ${userProfile.passions}`);
+      if (userProfile?.currentRole) profileLines.push(`- תיאור עצמי: ${userProfile.currentRole}`);
+      if (userProfile?.cvText) profileLines.push(`- קורות חיים (תמצית):\n${userProfile.cvText.slice(0, 2000)}`);
+
+      const personalSection = profileLines.length > 0
+        ? `\nפרופיל אישי של המשתמש:\n${profileLines.join("\n")}\n`
+        : "";
+
       const prompt = `המשתמש הוא ישראלי המחפש קריירה בשוק העבודה הישראלי.
 פרופיל מצפני קריירה (ציון מתוך 15): ${anchorProfile}
-
+${personalSection}
 מהרשימה הבאה, בחר ודרג בדיוק 20 מקצועות המתאימים ביותר —
-לפי פרופיל המצפנים האישי ולפי ביקוש גבוה בשוק העבודה הישראלי כיום וצפי ביקוש גבוה בשנים הקרובות.
+לפי פרופיל המצפנים האישי, הפרופיל האישי של המשתמש, ולפי ביקוש גבוה בשוק העבודה הישראלי כיום וצפי ביקוש גבוה בשנים הקרובות.
 
 מועמדים:
 ${candidateList}

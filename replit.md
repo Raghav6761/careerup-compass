@@ -22,7 +22,8 @@ Preferred communication style: Simple, everyday language.
 ### Application Flow
 1. **Home Page** (`/`): Landing page explaining the Career Anchors model with call-to-action to start questionnaire
 2. **Questionnaire Page** (`/questionnaire`): 24 randomized statements rated on 1-5 scale, with tie-breaker mechanism for determining primary anchor
-3. **Results Page** (`/results`): Displays primary anchor, radar chart of all 8 anchors, and 20 AI-ranked career suggestions powered by Gemini
+3. **Profile Page** (`/profile`): Personal info form (status, goal, education, age range, passions, current role, optional CV upload) — data injected into Gemini prompt for personalized recommendations. CV text extracted client-side via pdfjs-dist (PDF) and mammoth (DOCX).
+4. **Results Page** (`/results`): Displays primary anchor, radar chart of all 8 anchors, and 20 AI-ranked career suggestions powered by Gemini
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js
