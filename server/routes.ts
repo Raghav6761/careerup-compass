@@ -41,7 +41,64 @@ export type RankedOccupation = z.infer<typeof candidateSchema> & {
   rank: number;
 };
 
+const chatRequestSchema = z.object({
+  message: z.string().min(1),
+  history: z.array(z.object({ role: z.enum(["user", "model"]), text: z.string() })).default([]),
+  context: z.object({
+    anchorScores: z.record(z.string(), z.number()),
+    primaryAnchorId: z.string(),
+    primaryAnchorName: z.string(),
+    secondaryAnchorName: z.string().optional(),
+    allAnchorsRanked: z.array(z.object({ id: z.string(), name: z.string(), score: z.number() })),
+  }),
+});
+
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
+  app.post("/api/chat", async (req, res) => {
+    const body = chatRequestSchema.safeParse(req.body);
+    if (!body.success) {
+      return res.status(400).json({ error: "Invalid request body" });
+    }
+
+    const { message, history, context } = body.data;
+
+    const anchorProfileText = context.allAnchorsRanked
+      .map(a => `${a.name}: ${a.score}/15`)
+      .join(" | ");
+
+    const systemPrompt = `אתה יועץ קריירה ישראלי ידידותי ומקצועי. אתה עוזר למשתמש להבין את תוצאות מבחן מצפני הקריירה שלו (מבוסס על תאוריית Edgar Schein).
+
+פרופיל המשתמש:
+- מצפן ראשי: ${context.primaryAnchorName}${context.secondaryAnchorName ? `\n- מצפן משני: ${context.secondaryAnchorName}` : ""}
+- ציוני כל המצפנים (מתוך 15): ${anchorProfileText}
+
+ענה תמיד בעברית. היה קצר, ברור וממוקד.`;
+
+    try {
+      const contents = [
+        { role: "user" as const, parts: [{ text: systemPrompt }] },
+        { role: "model" as const, parts: [{ text: "מובן! אני כאן לעזור לך להבין את תוצאות הפרופיל שלך." }] },
+        ...history.map(msg => ({
+          role: msg.role as "user" | "model",
+          parts: [{ text: msg.text }],
+        })),
+        { role: "user" as const, parts: [{ text: message }] },
+      ];
+
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents,
+        config: { maxOutputTokens: 1024 },
+      });
+
+      const reply = response.text ?? "מצטערים, לא ניתן לקבל תגובה כרגע.";
+      res.json({ reply });
+    } catch (err) {
+      console.error("[chat] error:", err);
+      res.status(500).json({ error: "Failed to generate reply" });
+    }
+  });
+
   app.post("/api/career-recommendations", async (req, res) => {
     const body = requestSchema.safeParse(req.body);
     if (!body.success) {

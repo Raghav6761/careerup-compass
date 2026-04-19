@@ -4,9 +4,12 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
-  Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine
+  Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine,
+  MessageCircle, Send
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -228,6 +231,12 @@ export default function Results() {
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "model"; text: string }>>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
     if (stored) {
@@ -313,6 +322,51 @@ export default function Results() {
       requestAnimationFrame(() => setShowResults(true));
     }
   }, [analysisPhase]);
+
+  // Welcome message when chat opens (first time)
+  useEffect(() => {
+    if (chatOpen && chatMessages.length === 0) {
+      setChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי פרופיל המצפנים שלך. מה תרצה לדעת?" }]);
+    }
+  }, [chatOpen]);
+
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  const handleSendChat = async () => {
+    if (!chatInput.trim() || chatLoading || !result) return;
+    const userText = chatInput.trim();
+    const userMsg = { role: "user" as const, text: userText };
+    const historyBeforeSend = chatMessages;
+    setChatMessages(prev => [...prev, userMsg]);
+    setChatInput("");
+    setChatLoading(true);
+    try {
+      const res = await apiRequest("POST", "/api/chat", {
+        message: userText,
+        history: historyBeforeSend,
+        context: {
+          anchorScores: result.anchorScores,
+          primaryAnchorId: result.primaryAnchor.id,
+          primaryAnchorName: result.primaryAnchor.name,
+          secondaryAnchorName: result.secondaryAnchor?.name,
+          allAnchorsRanked: result.allAnchorsRanked.map(item => ({
+            id: item.anchor.id,
+            name: item.anchor.name,
+            score: item.score,
+          })),
+        },
+      });
+      const data = await res.json();
+      setChatMessages(prev => [...prev, { role: "model" as const, text: data.reply ?? "שגיאה בקבלת תגובה" }]);
+    } catch {
+      setChatMessages(prev => [...prev, { role: "model" as const, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." }]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
 
   if (!result) {
     return (
@@ -409,6 +463,7 @@ export default function Results() {
     .filter(Boolean) as typeof careerAnchors;
 
   return (
+    <>
     <div
       id="results-page"
       className={`min-h-screen bg-background transition-all duration-300 ${
@@ -500,7 +555,19 @@ export default function Results() {
           {/* ── Radar Chart Card ── */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
+              <div className="flex items-center justify-between">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setChatOpen(true)}
+                  className="flex items-center gap-1.5 text-sm"
+                  data-testid="button-open-chat"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  שוחח עם AI
+                </Button>
+                <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="h-72 md:h-88 w-full" data-testid="radar-chart">
@@ -716,5 +783,77 @@ export default function Results() {
         </div>
       </div>
     </div>
+
+    {/* ── AI Chat Panel ── */}
+    <Sheet open={chatOpen} onOpenChange={setChatOpen}>
+      <SheetContent
+        side="left"
+        className="w-full sm:w-96 flex flex-col p-0"
+        dir="rtl"
+        data-testid="chat-panel"
+      >
+        <SheetHeader className="p-4 border-b border-border shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <MessageCircle className="w-4 h-4 text-primary" />
+            </div>
+            <SheetTitle className="text-base">שאל את ה-AI על התוצאות שלך</SheetTitle>
+          </div>
+        </SheetHeader>
+
+        {/* Messages */}
+        <div
+          className="flex-1 overflow-y-auto p-4 space-y-3"
+          data-testid="chat-messages"
+        >
+          {chatMessages.map((msg, i) => (
+            <div
+              key={i}
+              className={`flex ${msg.role === "user" ? "justify-start" : "justify-end"}`}
+            >
+              <div
+                className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                  msg.role === "user"
+                    ? "bg-primary text-primary-foreground rounded-tr-sm"
+                    : "bg-muted text-foreground rounded-tl-sm"
+                }`}
+              >
+                {msg.text}
+              </div>
+            </div>
+          ))}
+          {chatLoading && (
+            <div className="flex justify-end">
+              <div className="bg-muted rounded-2xl rounded-tl-sm px-3 py-2">
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+              </div>
+            </div>
+          )}
+          <div ref={chatEndRef} />
+        </div>
+
+        {/* Input */}
+        <div className="p-4 border-t border-border shrink-0 flex gap-2">
+          <Button
+            size="icon"
+            onClick={handleSendChat}
+            disabled={chatLoading || !chatInput.trim()}
+            data-testid="button-send-chat"
+          >
+            <Send className="w-4 h-4" />
+          </Button>
+          <Input
+            value={chatInput}
+            onChange={e => setChatInput(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendChat(); } }}
+            placeholder="שאל שאלה..."
+            className="flex-1 text-right"
+            disabled={chatLoading}
+            data-testid="chat-input"
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+    </>
   );
 }

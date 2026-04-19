@@ -67,7 +67,10 @@ shared/           # Shared code between client and server
 - **O*NET OnLine**: Career data taxonomy for matching anchors to occupations (linked externally to https://www.onetonline.org/)
 
 ### AI Integration
-- **Gemini AI** (via Replit AI Integrations): Powers the career recommendations ranking. The backend pre-filters 60 candidates using the static algorithm, then calls `POST /api/career-recommendations` which sends them to Gemini (`gemini-2.5-flash` model) for intelligent selection and ranking of the top 20. Uses env vars `AI_INTEGRATIONS_GEMINI_BASE_URL` and `AI_INTEGRATIONS_GEMINI_API_KEY` (auto-managed by Replit, no external key required).
+- **Gemini AI** (via Replit AI Integrations): Powers two features using `gemini-2.5-flash`:
+  1. **Career recommendations** (`POST /api/career-recommendations`): Pre-filters 60 candidates, then AI selects and ranks the top 20 for the user's profile.
+  2. **AI Chat** (`POST /api/chat`): Multi-turn Hebrew chat on the Results page — users click "שוחח עם AI" on the radar chart card to ask questions about their anchor profile. Full profile context (all 8 anchor scores, primary/secondary anchors) is injected into every session.
+- Uses env vars `AI_INTEGRATIONS_GEMINI_BASE_URL` and `AI_INTEGRATIONS_GEMINI_API_KEY` (auto-managed by Replit, no external key required).
 
 ### Development Tools
 - **Replit Plugins**: Vite plugins for development banner, cartographer, and runtime error overlay (development only)
