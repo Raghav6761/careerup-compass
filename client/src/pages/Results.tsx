@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
   Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine,
@@ -630,14 +630,14 @@ export default function Results() {
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
                 <Button
-                  variant="outline"
+                  variant={chatOpen ? "secondary" : "outline"}
                   size="sm"
-                  onClick={() => setChatOpen(true)}
+                  onClick={() => setChatOpen(v => !v)}
                   className="flex items-center gap-1.5 text-sm"
                   data-testid="button-open-chat"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  שוחח עם AI
+                  {chatOpen ? "סגור שיחה" : "שוחח עם AI"}
                 </Button>
               </div>
             </CardHeader>
@@ -711,6 +711,71 @@ export default function Results() {
                   );
                 })}
               </div>
+
+              {/* ── Inline AI Chat ── */}
+              {chatOpen && (
+                <div className="mt-4 border-t border-border pt-4" data-testid="inline-chat">
+                  <div
+                    className="flex flex-col gap-2 max-h-72 overflow-y-auto mb-3"
+                    data-testid="chat-messages"
+                  >
+                    {chatMessages.map((msg, i) => {
+                      const isStreamingMsg = chatLoading && msg.role === "model" && i === chatMessages.length - 1;
+                      return (
+                        <div
+                          key={i}
+                          className={cn(
+                            "flex",
+                            msg.role === "user" ? "justify-start" : "justify-end"
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                              msg.role === "user"
+                                ? "bg-primary/10 text-primary rounded-tr-sm"
+                                : "bg-muted text-foreground rounded-tl-sm"
+                            )}
+                          >
+                            {isStreamingMsg && !msg.text ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                            ) : (
+                              <>
+                                {msg.text}
+                                {isStreamingMsg && (
+                                  <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse ml-0.5 align-middle" />
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div ref={chatEndRef} />
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      size="icon"
+                      onClick={handleSendChat}
+                      disabled={chatLoading || !chatInput.trim()}
+                      data-testid="button-send-chat"
+                    >
+                      <Send className="w-4 h-4" />
+                    </Button>
+                    <Input
+                      value={chatInput}
+                      onChange={e => setChatInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendChat(); } }}
+                      placeholder="שאל שאלה..."
+                      className="flex-1 text-right"
+                      disabled={chatLoading}
+                      dir="rtl"
+                      data-testid="chat-input"
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -856,81 +921,6 @@ export default function Results() {
       </div>
     </div>
 
-    {/* ── AI Chat Panel ── */}
-    <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-      <SheetContent
-        side="left"
-        className="w-full sm:w-96 flex flex-col p-0"
-        dir="rtl"
-        data-testid="chat-panel"
-      >
-        <SheetHeader className="p-4 border-b border-border shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-              <MessageCircle className="w-4 h-4 text-primary" />
-            </div>
-            <SheetTitle className="text-base">שאל את ה-AI על התוצאות שלך</SheetTitle>
-          </div>
-        </SheetHeader>
-
-        {/* Messages */}
-        <div
-          className="flex-1 overflow-y-auto p-4 space-y-3"
-          data-testid="chat-messages"
-        >
-          {chatMessages.map((msg, i) => {
-            const isStreamingMsg = chatLoading && msg.role === "model" && i === chatMessages.length - 1;
-            return (
-              <div
-                key={i}
-                className={`flex ${msg.role === "user" ? "justify-start" : "justify-end"}`}
-              >
-                <div
-                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                    msg.role === "user"
-                      ? "bg-primary/10 text-primary rounded-tr-sm"
-                      : "bg-muted text-foreground rounded-tl-sm"
-                  }`}
-                >
-                  {isStreamingMsg && !msg.text ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                  ) : (
-                    <>
-                      {msg.text}
-                      {isStreamingMsg && (
-                        <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse ml-0.5 align-middle" />
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          <div ref={chatEndRef} />
-        </div>
-
-        {/* Input */}
-        <div className="p-4 border-t border-border shrink-0 flex gap-2">
-          <Button
-            size="icon"
-            onClick={handleSendChat}
-            disabled={chatLoading || !chatInput.trim()}
-            data-testid="button-send-chat"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-          <Input
-            value={chatInput}
-            onChange={e => setChatInput(e.target.value)}
-            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendChat(); } }}
-            placeholder="שאל שאלה..."
-            className="flex-1 text-right"
-            disabled={chatLoading}
-            data-testid="chat-input"
-          />
-        </div>
-      </SheetContent>
-    </Sheet>
     </>
   );
 }
