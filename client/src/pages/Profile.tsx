@@ -136,7 +136,8 @@ export default function Profile() {
     const profile: UserProfile = {
       status, goal, education,
       educationDetails: showEducationDetails ? educationDetails : "",
-      ageRange, passions, currentRole, cvText, cvFileName,
+      ageRange: ageRange === "none" ? "" : ageRange,
+      passions, currentRole, cvText, cvFileName,
     };
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
     localStorage.removeItem(RECOMMENDATIONS_CACHE_KEY);
@@ -242,6 +243,7 @@ export default function Profile() {
                   <SelectValue placeholder="בחר טווח גיל" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">בחר טווח גיל</SelectItem>
                   <SelectItem value="עד 25">עד 25</SelectItem>
                   <SelectItem value="26–35">26–35</SelectItem>
                   <SelectItem value="36–45">36–45</SelectItem>
