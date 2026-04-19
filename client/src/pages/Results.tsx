@@ -236,7 +236,7 @@ export default function Results() {
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-  const chatTopRef = useRef<HTMLDivElement | null>(null);
+  const chatInputRowRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -345,7 +345,7 @@ export default function Results() {
       if (chatMessages.length === 0) {
         setChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי פרופיל המצפנים שלך. מה תרצה לדעת?" }]);
       }
-      setTimeout(() => chatTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      setTimeout(() => chatInputRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
     }
   }, [chatOpen]);
 
@@ -713,7 +713,7 @@ export default function Results() {
 
               {/* ── Inline AI Chat ── */}
               {chatOpen && (
-                <div ref={chatTopRef} className="mt-4 border-t border-border pt-4" data-testid="inline-chat">
+                <div className="mt-4 border-t border-border pt-4" data-testid="inline-chat">
                   <div
                     className="flex flex-col gap-2 max-h-72 overflow-y-auto mb-3"
                     data-testid="chat-messages"
@@ -753,7 +753,7 @@ export default function Results() {
                     <div ref={chatEndRef} />
                   </div>
 
-                  <div className="flex gap-2">
+                  <div ref={chatInputRowRef} className="flex gap-2">
                     <Button
                       size="icon"
                       onClick={handleSendChat}
