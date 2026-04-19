@@ -190,7 +190,7 @@ JSON בלבד, ללא markdown.`;
       const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        config: { maxOutputTokens: 4096 },
+        config: { maxOutputTokens: 8192, responseMimeType: "application/json" },
       });
 
       let raw = "";
@@ -198,22 +198,35 @@ JSON בלבד, ללא markdown.`;
         raw += chunk.text ?? "";
       }
 
+      console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
+
       let geminiPicks: Array<{ title: string; anchor: string; reason: string }> = [];
 
-      const arrayMatch = raw.match(/\[[\s\S]*\]/);
-      if (arrayMatch) {
-        try {
-          const parsed = geminiPickSchema.safeParse(JSON.parse(arrayMatch[0]));
-          if (parsed.success) {
-            geminiPicks = parsed.data;
-          } else {
-            console.warn("[career-rec] Gemini response did not match expected schema");
-          }
-        } catch {
-          console.warn("[career-rec] Gemini response contained invalid JSON");
+      try {
+        const direct = JSON.parse(raw.trim());
+        const asArray = Array.isArray(direct) ? direct : (Object.values(direct)[0] as unknown[]);
+        const parsed = geminiPickSchema.safeParse(asArray);
+        if (parsed.success) {
+          geminiPicks = parsed.data;
+        } else {
+          console.warn("[career-rec] Gemini response did not match expected schema", parsed.error.issues.slice(0, 3));
         }
-      } else {
-        console.warn("[career-rec] No JSON array found in Gemini response");
+      } catch {
+        const arrayMatch = raw.match(/\[[\s\S]*\]/);
+        if (arrayMatch) {
+          try {
+            const parsed = geminiPickSchema.safeParse(JSON.parse(arrayMatch[0]));
+            if (parsed.success) {
+              geminiPicks = parsed.data;
+            } else {
+              console.warn("[career-rec] regex fallback: schema mismatch");
+            }
+          } catch {
+            console.warn("[career-rec] regex fallback: invalid JSON");
+          }
+        } else {
+          console.warn("[career-rec] No JSON array found in Gemini response");
+        }
       }
 
       const recommendations: GeminiCareer[] = geminiPicks.slice(0, 20).map((p, idx) => ({

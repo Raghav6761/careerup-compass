@@ -199,7 +199,7 @@ function getCachedRecommendations(scores: Record<string, number>): GeminiRecomme
     if (!raw) return null;
     const cache = JSON.parse(raw);
     const hash = hashAnchorScores(scores);
-    if (cache.hash === hash && Array.isArray(cache.recommendations)) {
+    if (cache.hash === hash && Array.isArray(cache.recommendations) && cache.recommendations.length > 0) {
       return cache.recommendations as GeminiRecommendation[];
     }
   } catch {
