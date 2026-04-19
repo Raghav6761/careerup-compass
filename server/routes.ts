@@ -198,7 +198,9 @@ JSON בלבד, ללא markdown.`;
         raw += chunk.text ?? "";
       }
 
-      console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
+      if (process.env.NODE_ENV !== "production") {
+        console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
+      }
 
       let geminiPicks: Array<{ title: string; anchor: string; reason: string }> = [];
 
