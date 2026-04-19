@@ -556,6 +556,7 @@ export default function Results() {
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
+                <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
@@ -566,7 +567,6 @@ export default function Results() {
                   <MessageCircle className="w-4 h-4" />
                   שוחח עם AI
                 </Button>
-                <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
@@ -814,7 +814,7 @@ export default function Results() {
               <div
                 className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-tr-sm"
+                    ? "bg-primary/10 text-primary rounded-tr-sm"
                     : "bg-muted text-foreground rounded-tl-sm"
                 }`}
               >
