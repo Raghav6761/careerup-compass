@@ -84,7 +84,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 - מצפן ראשי: ${context.primaryAnchorName}${context.secondaryAnchorName ? `\n- מצפן משני: ${context.secondaryAnchorName}` : ""}
 - ציוני כל המצפנים (מתוך 15): ${anchorProfileText}
 
-ענה תמיד בעברית. היה קצר, ברור וממוקד.`;
+ענה תמיד בעברית. היה קצר, ברור וממוקד. אל תשתמש ב-markdown, כוכביות, קווים תחתונים, # או כל עיצוב טקסט אחר — טקסט רגיל בלבד.`;
 
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
