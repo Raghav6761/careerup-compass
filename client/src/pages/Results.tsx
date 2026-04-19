@@ -275,8 +275,19 @@ export default function Results() {
     if (!result) return;
     if (cachedRecs) return;
     if (recommendationMutation.status !== "idle") return;
-    const candidates = getTopCareersForProfile(result.anchorScores, 60);
-    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: getUserProfile() });
+    const rawCandidates = getTopCareersForProfile(result.anchorScores, 100);
+    const profile = getUserProfile();
+    const education: string = profile?.education ?? "";
+    const EXCLUDED_SOC_GROUPS: Record<string, string[]> = {
+      "תואר ראשון":      ["33","35","37","39","43","45","47","49","51","53","55"],
+      "תואר שני ומעלה":  ["33","35","37","39","43","45","47","49","51","53","55"],
+      "תעודה / הנדסאי":  ["35","37","45","55"],
+    };
+    const excludedGroups = EXCLUDED_SOC_GROUPS[education] ?? [];
+    const candidates = excludedGroups.length > 0
+      ? rawCandidates.filter(c => !excludedGroups.includes(c.groupCode)).slice(0, 60)
+      : rawCandidates.slice(0, 60);
+    recommendationMutation.mutate({ anchorScores: result.anchorScores, candidates, userProfile: profile });
   }, [result, cachedRecs]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
