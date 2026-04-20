@@ -43,6 +43,7 @@ const geminiPickSchema = z.array(
     title: z.string(),
     anchor: z.string().default("technical"),
     reason: z.string().default(""),
+    education: z.string().default(""),
   })
 );
 
@@ -50,6 +51,7 @@ export interface GeminiCareer {
   hebrewTitle: string;
   anchorId: string;
   reason: string;
+  education: string;
   rank: number;
 }
 
@@ -181,9 +183,10 @@ ${personalSection}${filteringRules}
 - בחר מקצועות עם ביקוש אמיתי וצמיחה בשוק הישראלי בלבד
 - לכל מקצוע ציין את מצפן הקריירה הדומיננטי (אחד מ: technical, managerial, autonomy, security, entrepreneurial, service, challenge, lifestyle)
 - הסיבה תהיה משפט אחד קצר שמסביר למה המקצוע מתאים לפרופיל הספציפי הזה
+- לכל מקצוע הוסף שדה "education" עם תיאור קצר של הלימודים הנדרשים בישראל (לדוגמה: "תואר ראשון בהנדסת תוכנה", "קורס מקצועי / בוטקמפ"). אם אין דרישת לימוד פורמלית — החזר מחרוזת ריקה "" בלבד
 
 החזר ONLY מערך JSON של בדיוק 20 אובייקטים:
-[{"title":"שם המקצוע בעברית","anchor":"technical","reason":"סיבה קצרה בעברית"},...]
+[{"title":"שם המקצוע בעברית","anchor":"technical","reason":"סיבה קצרה בעברית","education":"דרישת לימוד או ריק"},...]
 
 JSON בלבד, ללא markdown.`;
 
@@ -202,7 +205,7 @@ JSON בלבד, ללא markdown.`;
         console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
       }
 
-      let geminiPicks: Array<{ title: string; anchor: string; reason: string }> = [];
+      let geminiPicks: Array<{ title: string; anchor: string; reason: string; education: string }> = [];
 
       try {
         const direct = JSON.parse(raw.trim());
@@ -235,6 +238,7 @@ JSON בלבד, ללא markdown.`;
         hebrewTitle: p.title,
         anchorId: VALID_ANCHORS.has(p.anchor) ? p.anchor : "technical",
         reason: p.reason,
+        education: p.education ?? "",
         rank: idx + 1,
       }));
 

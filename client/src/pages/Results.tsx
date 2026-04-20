@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
   Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine,
-  MessageCircle, Send
+  MessageCircle, Send, GraduationCap
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -64,6 +64,7 @@ interface GeminiRecommendation {
   hebrewTitle: string;
   anchorId: string;
   reason: string;
+  education: string;
   rank: number;
 }
 
@@ -91,6 +92,12 @@ function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
         </p>
         {reason && (
           <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${rank}`}>{reason}</p>
+        )}
+        {occ.education && (
+          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid={`occupation-education-${rank}`}>
+            <GraduationCap className="h-3 w-3 shrink-0" />
+            {occ.education}
+          </p>
         )}
       </div>
       <div
