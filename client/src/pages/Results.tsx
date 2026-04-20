@@ -478,33 +478,34 @@ export default function Results() {
     const noPrintEls = document.querySelectorAll<HTMLElement>('#results-page .no-print');
     noPrintEls.forEach(el => (el.style.display = 'none'));
     try {
-      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
-        import('html2canvas'),
+      const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
+        import('html-to-image'),
         import('jspdf'),
       ]);
 
       const pageEl = document.getElementById('results-page');
       if (!pageEl) return;
 
-      const canvas = await html2canvas(pageEl, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
+      const dataUrl = await toJpeg(pageEl, {
+        quality: 0.92,
         backgroundColor: '#ffffff',
-        scrollY: 0,
-        windowHeight: pageEl.scrollHeight,
+        pixelRatio: 2,
       });
 
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const ratio = pageW / canvas.width;
-      const scaledH = canvas.height * ratio;
+
+      const img = new Image();
+      img.src = dataUrl;
+      await new Promise(res => { img.onload = res; });
+      const ratio = pageW / img.width;
+      const scaledH = img.height * ratio;
 
       let yOffset = 0;
       while (yOffset < scaledH) {
         if (yOffset > 0) pdf.addPage();
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, -yOffset, pageW, scaledH);
+        pdf.addImage(dataUrl, 'JPEG', 0, -yOffset, pageW, scaledH);
         yOffset += pageH;
       }
 
