@@ -193,7 +193,23 @@ JSON בלבד, ללא markdown.`;
       const stream = await ai.models.generateContentStream({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        config: { maxOutputTokens: 8192, responseMimeType: "application/json" },
+        config: {
+          maxOutputTokens: 8192,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title:     { type: "string" },
+                anchor:    { type: "string" },
+                reason:    { type: "string" },
+                education: { type: "string" },
+              },
+              required: ["title", "anchor", "reason", "education"],
+            },
+          } as any,
+        },
       });
 
       let raw = "";
