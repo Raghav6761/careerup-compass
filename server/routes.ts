@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 import { storage } from "./storage";
 
 const ai = new GoogleGenAI({
@@ -190,32 +190,29 @@ ${personalSection}${filteringRules}
 
 JSON בלבד, ללא markdown.`;
 
-      const stream = await ai.models.generateContentStream({
+      const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         config: {
           maxOutputTokens: 8192,
           responseMimeType: "application/json",
           responseSchema: {
-            type: "array",
+            type: Type.ARRAY,
             items: {
-              type: "object",
+              type: Type.OBJECT,
               properties: {
-                title:     { type: "string" },
-                anchor:    { type: "string" },
-                reason:    { type: "string" },
-                education: { type: "string" },
+                title:     { type: Type.STRING },
+                anchor:    { type: Type.STRING },
+                reason:    { type: Type.STRING },
+                education: { type: Type.STRING },
               },
               required: ["title", "anchor", "reason", "education"],
             },
-          } as any,
+          },
         },
       });
 
-      let raw = "";
-      for await (const chunk of stream) {
-        raw += chunk.text ?? "";
-      }
+      const raw = response.text ?? "";
 
       if (process.env.NODE_ENV !== "production") {
         console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
