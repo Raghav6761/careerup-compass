@@ -197,17 +197,23 @@ JSON בלבד, ללא markdown.`;
           maxOutputTokens: 8192,
           responseMimeType: "application/json",
           responseSchema: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                title:     { type: Type.STRING },
-                anchor:    { type: Type.STRING },
-                reason:    { type: Type.STRING },
-                education: { type: Type.STRING },
+            type: Type.OBJECT,
+            properties: {
+              careers: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    title:     { type: Type.STRING },
+                    anchor:    { type: Type.STRING },
+                    reason:    { type: Type.STRING },
+                    education: { type: Type.STRING },
+                  },
+                  required: ["title", "anchor", "reason", "education"],
+                },
               },
-              required: ["title", "anchor", "reason", "education"],
             },
+            required: ["careers"],
           },
         },
       });
@@ -222,7 +228,9 @@ JSON בלבד, ללא markdown.`;
 
       try {
         const direct = JSON.parse(raw.trim());
-        const asArray = Array.isArray(direct) ? direct : (Object.values(direct)[0] as unknown[]);
+        const asArray = Array.isArray(direct)
+          ? direct
+          : ((direct.careers ?? Object.values(direct)[0]) as unknown[]);
         const parsed = geminiPickSchema.safeParse(asArray);
         if (parsed.success) {
           geminiPicks = parsed.data;
