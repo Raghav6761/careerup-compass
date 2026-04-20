@@ -475,6 +475,8 @@ export default function Results() {
 
   const handleExportPDF = async () => {
     setIsExportingPDF(true);
+    const noPrintEls = document.querySelectorAll<HTMLElement>('#results-page .no-print');
+    noPrintEls.forEach(el => (el.style.display = 'none'));
     try {
       const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
         import('html2canvas'),
@@ -484,26 +486,20 @@ export default function Results() {
       const pageEl = document.getElementById('results-page');
       if (!pageEl) return;
 
-      const noPrintEls = pageEl.querySelectorAll<HTMLElement>('.no-print');
-      noPrintEls.forEach(el => (el.style.display = 'none'));
-
       const canvas = await html2canvas(pageEl, {
         scale: 2,
         useCORS: true,
+        allowTaint: true,
         backgroundColor: '#ffffff',
         scrollY: 0,
         windowHeight: pageEl.scrollHeight,
       });
 
-      noPrintEls.forEach(el => (el.style.display = ''));
-
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const imgW = canvas.width;
-      const imgH = canvas.height;
-      const ratio = pageW / imgW;
-      const scaledH = imgH * ratio;
+      const ratio = pageW / canvas.width;
+      const scaledH = canvas.height * ratio;
 
       let yOffset = 0;
       while (yOffset < scaledH) {
@@ -516,6 +512,7 @@ export default function Results() {
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {
+      noPrintEls.forEach(el => (el.style.display = ''));
       setIsExportingPDF(false);
     }
   };
