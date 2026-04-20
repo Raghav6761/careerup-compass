@@ -94,9 +94,9 @@ function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
           <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${rank}`}>{reason}</p>
         )}
         {occ.education && (
-          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1" data-testid={`occupation-education-${rank}`}>
-            <GraduationCap className="h-3 w-3 shrink-0" />
-            {occ.education}
+          <p className="text-xs text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`occupation-education-${rank}`}>
+            <GraduationCap className="h-3 w-3 shrink-0 mt-0.5" />
+            <span><span className="font-medium">לימודים מתאימים: </span>{occ.education}</span>
           </p>
         )}
       </div>
