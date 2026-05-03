@@ -480,7 +480,7 @@ export default function Results() {
   const handleExportPDF = async () => {
     setIsExportingPDF(true);
     const noPrintEls = document.querySelectorAll<HTMLElement>('#results-page .no-print');
-    noPrintEls.forEach(el => (el.style.display = 'none'));
+    noPrintEls.forEach(el => { el.style.opacity = '0'; el.style.pointerEvents = 'none'; });
     try {
       const [{ toJpeg }, { default: jsPDF }] = await Promise.all([
         import('html-to-image'),
@@ -517,7 +517,7 @@ export default function Results() {
     } catch (err) {
       console.error('PDF export failed:', err);
     } finally {
-      noPrintEls.forEach(el => (el.style.display = ''));
+      noPrintEls.forEach(el => { el.style.opacity = ''; el.style.pointerEvents = ''; });
       setIsExportingPDF(false);
     }
   };
