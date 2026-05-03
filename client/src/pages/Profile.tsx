@@ -105,7 +105,7 @@ export default function Profile() {
 
   const showEducationDetails = EDUCATION_WITH_DETAILS.includes(education);
 
-  const isValid = status !== "" && goal !== "" && education !== "" && (!showEducationDetails || educationDetails.trim() !== "");
+  const isValid = status !== "" && goal !== "" && education !== "" && (!showEducationDetails || educationDetails.trim() !== "") && ageRange !== "" && ageRange !== "none";
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -236,7 +236,7 @@ export default function Profile() {
             {/* 4. Age range (optional) */}
             <div className="space-y-2">
               <Label className="text-base font-semibold">
-                טווח גיל <span className="text-xs text-muted-foreground font-normal">(אופציונלי)</span>
+                טווח גיל <span className="text-destructive">*</span>
               </Label>
               <Select value={ageRange} onValueChange={setAgeRange}>
                 <SelectTrigger data-testid="select-age-range" className="text-right">
