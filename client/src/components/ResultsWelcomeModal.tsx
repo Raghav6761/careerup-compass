@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { Button } from "@/components/ui/button";
+import dolphinImg from "@assets/Dolphin_1777809287984.png";
 
 interface ResultsWelcomeModalProps {
   open: boolean;
@@ -63,7 +64,15 @@ export default function ResultsWelcomeModal({ open, onClose }: ResultsWelcomeMod
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
       >
-        <div className="p-6 space-y-5">
+        <div className="flex justify-center pt-4 pb-1">
+          <img
+            src={dolphinImg}
+            alt="CareerUp avatar"
+            className="h-36 w-auto object-contain drop-shadow-lg"
+          />
+        </div>
+
+        <div className="p-6 pt-2 space-y-5">
           <h2
             id="welcome-modal-title"
             className="text-2xl font-bold text-foreground text-center"
