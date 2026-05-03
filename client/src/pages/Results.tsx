@@ -627,16 +627,75 @@ export default function Results() {
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
-                <Button
-                  variant={chatOpen ? "secondary" : "default"}
-                  size="sm"
-                  onClick={() => setChatOpen(v => !v)}
-                  className="flex items-center gap-1.5 text-sm"
-                  data-testid="button-open-chat"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  {chatOpen ? "סגור שיחה" : "שוחח עם AI"}
-                </Button>
+                {chatOpen ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setChatOpen(false)}
+                    className="flex items-center gap-1.5 text-sm"
+                    data-testid="button-open-chat"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    סגור שיחה
+                  </Button>
+                ) : (
+                  /* AI Chat button — avatar pill style */
+                  <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
+                    <button
+                      onClick={() => setChatOpen(true)}
+                      data-testid="button-open-chat"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        flexDirection: "row",
+                        background: "linear-gradient(135deg, #2563eb 0%, #4f83f5 100%)",
+                        color: "white",
+                        borderRadius: "999px",
+                        padding: "9px 58px 9px 16px",
+                        fontSize: "15px",
+                        fontWeight: 800,
+                        fontFamily: "'Assistant', sans-serif",
+                        border: "none",
+                        cursor: "pointer",
+                        boxShadow: "0 4px 16px rgba(37,99,235,0.40)",
+                        gap: "10px",
+                        whiteSpace: "nowrap",
+                        direction: "ltr",
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        <circle cx="9" cy="11" r="1" fill="white" stroke="none"/>
+                        <circle cx="12" cy="11" r="1" fill="white" stroke="none"/>
+                        <circle cx="15" cy="11" r="1" fill="white" stroke="none"/>
+                      </svg>
+                      <span style={{ direction: "rtl", unicodeBidi: "embed" }}>שוחח עם יועץ AI</span>
+                    </button>
+                    {/* Dolphin avatar — white circle overflowing the right edge */}
+                    <div style={{
+                      position: "absolute",
+                      right: -8,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      width: 58,
+                      height: 58,
+                      borderRadius: "50%",
+                      border: "2.5px solid white",
+                      overflow: "hidden",
+                      background: "white",
+                      boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
+                      pointerEvents: "none",
+                      flexShrink: 0,
+                    }}>
+                      <img
+                        src="/dolphin-advisor.png"
+                        alt=""
+                        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%", display: "block" }}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </CardHeader>
             <CardContent>
