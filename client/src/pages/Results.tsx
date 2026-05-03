@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "wouter";
+import ResultsWelcomeModal from "@/components/ResultsWelcomeModal";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -235,6 +236,8 @@ export default function Results() {
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "model"; text: string }>>([]);
   const [chatInput, setChatInput] = useState("");
@@ -325,10 +328,11 @@ export default function Results() {
     return () => clearTimeout(timeout);
   }, [currentStep, recommendationMutation.isPending, analysisPhase]);
 
-  // Trigger fade-in after results are mounted
+  // Trigger fade-in after results are mounted; show welcome modal every time
   useEffect(() => {
     if (analysisPhase === "done") {
       requestAnimationFrame(() => setShowResults(true));
+      setWelcomeModalOpen(true);
     }
   }, [analysisPhase]);
 
@@ -526,6 +530,10 @@ export default function Results() {
 
   return (
     <>
+    <ResultsWelcomeModal
+      open={welcomeModalOpen}
+      onClose={() => setWelcomeModalOpen(false)}
+    />
     <div
       id="results-page"
       className={`min-h-screen bg-background transition-all duration-300 ${
