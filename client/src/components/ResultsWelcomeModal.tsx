@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import confetti from "canvas-confetti";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import dolphinImg from "@assets/Dolphin_1777809287984.png";
 
@@ -64,6 +65,15 @@ export default function ResultsWelcomeModal({ open, onClose }: ResultsWelcomeMod
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
       >
+        <button
+          onClick={onClose}
+          className="absolute top-3 left-3 z-20 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          data-testid="button-welcome-modal-close"
+          aria-label="סגור"
+        >
+          <X size={18} />
+        </button>
+
         <div className="flex justify-center pt-4 pb-1">
           <img
             src={dolphinImg}
