@@ -221,37 +221,64 @@ JSON בלבד, ללא markdown.`;
       const raw = response.text ?? "";
 
       if (process.env.NODE_ENV !== "production") {
+        console.log("[career-rec] raw length:", raw.length);
         console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
+        if (raw.length > 500) console.log("[career-rec] raw (last 200):", raw.slice(-200));
       }
+
+      // Sanitize: strip BOM, fancy quotes, and any non-JSON prefix/suffix
+      const sanitize = (s: string) =>
+        s
+          .replace(/^\uFEFF/, "")                // BOM
+          .replace(/[\u200E\u200F\u202A-\u202E]/g, "") // bidi marks
+          .replace(/[""]/g, '"')                 // fancy double quotes
+          .replace(/['']/g, "'")                 // fancy single quotes
+          .trim();
+
+      const tryParse = (s: string) => {
+        const clean = sanitize(s);
+        const direct = JSON.parse(clean);
+        return Array.isArray(direct)
+          ? direct
+          : ((direct.careers ?? Object.values(direct)[0]) as unknown[]);
+      };
 
       let geminiPicks: Array<{ title: string; anchor: string; reason: string; education: string }> = [];
 
+      let parseErr: unknown = null;
       try {
-        const direct = JSON.parse(raw.trim());
-        const asArray = Array.isArray(direct)
-          ? direct
-          : ((direct.careers ?? Object.values(direct)[0]) as unknown[]);
+        const asArray = tryParse(raw);
         const parsed = geminiPickSchema.safeParse(asArray);
         if (parsed.success) {
           geminiPicks = parsed.data;
         } else {
-          console.warn("[career-rec] Gemini response did not match expected schema", parsed.error.issues.slice(0, 3));
+          console.warn("[career-rec] schema mismatch:", parsed.error.issues.slice(0, 3));
         }
-      } catch {
-        const arrayMatch = raw.match(/\[[\s\S]*\]/);
-        if (arrayMatch) {
+      } catch (e) {
+        parseErr = e;
+        console.warn("[career-rec] JSON.parse failed:", e instanceof Error ? e.message : String(e));
+
+        // Fallback: extract the outermost {...} or [...] and retry
+        const objMatch = raw.match(/\{[\s\S]*\}/);
+        const arrMatch = raw.match(/\[[\s\S]*\]/);
+        const candidate = objMatch?.[0] ?? arrMatch?.[0];
+        if (candidate) {
           try {
-            const parsed = geminiPickSchema.safeParse(JSON.parse(arrayMatch[0]));
+            const asArray = tryParse(candidate);
+            const parsed = geminiPickSchema.safeParse(asArray);
             if (parsed.success) {
               geminiPicks = parsed.data;
+              parseErr = null;
             } else {
-              console.warn("[career-rec] regex fallback: schema mismatch");
+              console.warn("[career-rec] fallback schema mismatch:", parsed.error.issues.slice(0, 3));
             }
-          } catch {
-            console.warn("[career-rec] regex fallback: invalid JSON");
+          } catch (e2) {
+            console.warn("[career-rec] fallback parse failed:", e2 instanceof Error ? e2.message : String(e2));
           }
-        } else {
-          console.warn("[career-rec] No JSON array found in Gemini response");
+        }
+
+        if (parseErr) {
+          console.warn("[career-rec] No usable JSON in Gemini response. Raw length:", raw.length);
         }
       }
 
