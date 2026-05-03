@@ -105,7 +105,7 @@ export default function Profile() {
 
   const showEducationDetails = EDUCATION_WITH_DETAILS.includes(education);
 
-  const isValid = status !== "" && goal !== "" && education !== "";
+  const isValid = status !== "" && goal !== "" && education !== "" && (!showEducationDetails || educationDetails.trim() !== "");
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -220,7 +220,7 @@ export default function Profile() {
 
               {showEducationDetails && (
                 <div className="space-y-1 pt-1">
-                  <Label className="text-sm font-medium text-foreground">פרטי השכלה</Label>
+                  <Label className="text-sm font-medium text-foreground">פרטי השכלה <span className="text-destructive">*</span></Label>
                   <p className="text-xs text-muted-foreground">ציין את התארים שיש לך ותחומי ההתמחות</p>
                   <Textarea
                     value={educationDetails}
