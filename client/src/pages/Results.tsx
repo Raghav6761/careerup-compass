@@ -225,17 +225,34 @@ function setCachedRecommendations(scores: Record<string, number>, recommendation
   }
 }
 
+// Read localStorage synchronously so the first render already knows if we have cached data
+function readInitialState() {
+  try {
+    const stored = localStorage.getItem('careerAnchorResults');
+    if (!stored) return null;
+    const result = JSON.parse(stored) as QuestionnaireResult;
+    const cachedRecs = getCachedRecommendations(result.anchorScores);
+    return { result, cachedRecs };
+  } catch {
+    return null;
+  }
+}
+
 export default function Results() {
   const [, setLocation] = useLocation();
-  const [result, setResult] = useState<QuestionnaireResult | null>(null);
-  const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">("analyzing");
+
+  // Lazy initialisers so the first render never shows the analysis screen if cache exists
+  const [result, setResult] = useState<QuestionnaireResult | null>(() => readInitialState()?.result ?? null);
+  const [cachedRecs, setCachedRecs] = useState<GeminiRecommendation[] | null>(() => readInitialState()?.cachedRecs ?? null);
+  const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">(() => readInitialState()?.cachedRecs ? "done" : "analyzing");
+  const [showResults, setShowResults] = useState(() => !!(readInitialState()?.cachedRecs));
+
   const [currentStep, setCurrentStep] = useState(0);
-  const [showResults, setShowResults] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
-  const [cachedRecs, setCachedRecs] = useState<GeminiRecommendation[] | null>(null);
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
+  // Welcome modal only on first real analysis completion, not on every cache-load
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
 
   const [chatOpen, setChatOpen] = useState(false);
@@ -245,22 +262,15 @@ export default function Results() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const chatInputRowRef = useRef<HTMLDivElement | null>(null);
 
+  // Only used for redirect when there is no stored data (state is already initialised above)
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        setResult(parsed);
-        const cached = getCachedRecommendations(parsed.anchorScores);
-        if (cached) {
-          setCachedRecs(cached);
-          setAnalysisPhase("done");
-          setShowResults(true);
-        }
-      } catch {
-        setLocation('/');
-      }
-    } else {
+    if (!stored) {
+      setLocation('/');
+      return;
+    }
+    // If result wasn't initialised (e.g. parse failed), redirect
+    if (!result) {
       setLocation('/');
     }
   }, [setLocation]);
@@ -328,9 +338,9 @@ export default function Results() {
     return () => clearTimeout(timeout);
   }, [currentStep, recommendationMutation.isPending, analysisPhase]);
 
-  // Trigger fade-in after results are mounted; show welcome modal every time
+  // Trigger fade-in and welcome modal only when transitioning from analysis (not on cache-load)
   useEffect(() => {
-    if (analysisPhase === "done") {
+    if (analysisPhase === "done" && !showResults) {
       requestAnimationFrame(() => setShowResults(true));
       setWelcomeModalOpen(true);
     }
