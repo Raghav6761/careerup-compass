@@ -548,8 +548,8 @@ export default function Results() {
             <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
           </div>
 
-          <div className="flex items-center justify-between mb-4 no-print">
-            <Link href="/">
+          <div className="flex items-center justify-between mb-4">
+            <Link href="/" className="no-print">
               <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
                 <Home className="w-4 h-4" />
                 <span>דף הבית</span>
@@ -558,13 +558,13 @@ export default function Results() {
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={isExportingPDF} className="gap-2" data-testid="button-export-pdf">
                 {isExportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                <span>{isExportingPDF ? 'מייצא...' : 'ייצוא PDF'}</span>
+                <span>{isExportingPDF ? 'מוריד PDF...' : 'ייצוא PDF'}</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleChangeAnswers} className="gap-2" data-testid="button-change-answers">
+              <Button variant="outline" size="sm" onClick={handleChangeAnswers} className="gap-2 no-print" data-testid="button-change-answers">
                 <PenLine className="w-4 h-4" />
                 <span>שנה תשובות</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2" data-testid="button-start-over">
+              <Button variant="outline" size="sm" onClick={handleStartOver} className="gap-2 no-print" data-testid="button-start-over">
                 <RotateCcw className="w-4 h-4" />
                 <span>התחל מחדש</span>
               </Button>
