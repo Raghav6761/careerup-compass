@@ -522,11 +522,25 @@ export default function Results() {
       const pageEl = document.getElementById('results-page');
       if (!pageEl) return;
 
-      const dataUrl = await toJpeg(pageEl, {
-        quality: 0.92,
-        backgroundColor: '#ffffff',
-        pixelRatio: 2,
-      });
+      // Pin to 900px so the captured image fills the full A4 width without side margins
+      const prevWidth = pageEl.style.width;
+      const prevMaxWidth = pageEl.style.maxWidth;
+      pageEl.style.width = '900px';
+      pageEl.style.maxWidth = '900px';
+      // Allow layout to reflow before snapshot
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+
+      let dataUrl: string;
+      try {
+        dataUrl = await toJpeg(pageEl, {
+          quality: 0.92,
+          backgroundColor: '#ffffff',
+          pixelRatio: 2,
+        });
+      } finally {
+        pageEl.style.width = prevWidth;
+        pageEl.style.maxWidth = prevMaxWidth;
+      }
 
       const img = new Image();
       img.src = dataUrl;
