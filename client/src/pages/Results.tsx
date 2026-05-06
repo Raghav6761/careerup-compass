@@ -901,25 +901,25 @@ export default function Results() {
                       display: "inline-flex", alignItems: "center",
                       background: "linear-gradient(135deg, #2563eb 0%, #4f83f5 100%)",
                       color: "white", borderRadius: "999px",
-                      padding: "6px 48px 6px 12px",
-                      fontSize: "12px", fontWeight: 800,
+                      padding: "9px 58px 9px 16px",
+                      fontSize: "15px", fontWeight: 800,
                       fontFamily: "'Assistant', sans-serif",
                       border: "none", cursor: "pointer",
-                      boxShadow: "0 3px 12px rgba(37,99,235,0.40)",
-                      gap: "6px", whiteSpace: "nowrap",
+                      boxShadow: "0 4px 16px rgba(37,99,235,0.40)",
+                      gap: "10px", whiteSpace: "nowrap",
                       direction: "ltr", lineHeight: 1.2, position: "relative", flexShrink: 0,
                     }}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                       <circle cx="9" cy="11" r="1" fill="white" stroke="none"/><circle cx="12" cy="11" r="1" fill="white" stroke="none"/><circle cx="15" cy="11" r="1" fill="white" stroke="none"/>
                     </svg>
                     <span style={{ direction: "rtl", unicodeBidi: "embed" }}>שוחח עם יועץ AI</span>
                     <div style={{
-                      position: "absolute", right: -7, top: "50%", transform: "translateY(-50%)",
-                      width: 44, height: 44, borderRadius: "50%",
-                      border: "2px solid white", overflow: "hidden",
-                      background: "white", boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                      position: "absolute", right: -8, top: "50%", transform: "translateY(-50%)",
+                      width: 58, height: 58, borderRadius: "50%",
+                      border: "2.5px solid white", overflow: "hidden",
+                      background: "white", boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
                       pointerEvents: "none",
                     }}>
                       <img src="/dolphin-advisor.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%", display: "block" }} />
@@ -1026,25 +1026,25 @@ export default function Results() {
                       display: "inline-flex", alignItems: "center",
                       background: "linear-gradient(135deg, #2563eb 0%, #4f83f5 100%)",
                       color: "white", borderRadius: "999px",
-                      padding: "6px 48px 6px 12px",
-                      fontSize: "12px", fontWeight: 800,
+                      padding: "9px 58px 9px 16px",
+                      fontSize: "15px", fontWeight: 800,
                       fontFamily: "'Assistant', sans-serif",
                       border: "none", cursor: "pointer",
-                      boxShadow: "0 3px 12px rgba(37,99,235,0.40)",
-                      gap: "6px", whiteSpace: "nowrap",
+                      boxShadow: "0 4px 16px rgba(37,99,235,0.40)",
+                      gap: "10px", whiteSpace: "nowrap",
                       direction: "ltr", lineHeight: 1.2, position: "relative", flexShrink: 0,
                     }}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                       <circle cx="9" cy="11" r="1" fill="white" stroke="none"/><circle cx="12" cy="11" r="1" fill="white" stroke="none"/><circle cx="15" cy="11" r="1" fill="white" stroke="none"/>
                     </svg>
                     <span style={{ direction: "rtl", unicodeBidi: "embed" }}>שוחח עם יועץ AI</span>
                     <div style={{
-                      position: "absolute", right: -7, top: "50%", transform: "translateY(-50%)",
-                      width: 44, height: 44, borderRadius: "50%",
-                      border: "2px solid white", overflow: "hidden",
-                      background: "white", boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                      position: "absolute", right: -8, top: "50%", transform: "translateY(-50%)",
+                      width: 58, height: 58, borderRadius: "50%",
+                      border: "2.5px solid white", overflow: "hidden",
+                      background: "white", boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
                       pointerEvents: "none",
                     }}>
                       <img src="/dolphin-advisor.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%", display: "block" }} />
