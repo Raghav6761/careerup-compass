@@ -210,3 +210,18 @@ export function getTiedAnchors(result: QuestionnaireResult): CareerAnchor[] {
     .filter(item => item.score === topScore)
     .map(item => item.anchor);
 }
+
+export function hasCombinedAnchors(result: QuestionnaireResult): boolean {
+  if (result.allAnchorsRanked.length < 2) return false;
+  const top = result.allAnchorsRanked[0].score;
+  const second = result.allAnchorsRanked[1].score;
+  return (top - second) / 25 * 100 < 10;
+}
+
+export function getCombinedAnchors(result: QuestionnaireResult): { anchor: CareerAnchor; score: number }[] {
+  return result.allAnchorsRanked.slice(0, 2);
+}
+
+export function getAnchorPct(score: number): number {
+  return Math.round(score / 25 * 100);
+}

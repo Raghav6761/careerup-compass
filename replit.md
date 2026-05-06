@@ -2,7 +2,7 @@
 
 ## Overview
 
-A Hebrew-language career guidance web application based on Edgar Schein's "Career Anchors" theory. The application helps users identify their primary career anchor through a 24-statement questionnaire (3 statements for each of 8 career anchors), displays results with a radar chart visualization, and suggests matching career paths using O*NET occupational data.
+A Hebrew-language career guidance web application based on Edgar Schein's "Career Anchors" theory. The application helps users identify their primary career anchor through a 40-statement questionnaire (5 per anchor), displays results with a radar chart + horizontal bar chart, combined-anchor detection, and 7 AI-generated career insights grouped under 4 category headers.
 
 ## User Preferences
 

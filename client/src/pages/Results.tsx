@@ -25,6 +25,8 @@ import {
 import {
   type QuestionnaireResult,
   careerAnchors,
+  hasCombinedAnchors,
+  getAnchorPct,
 } from "@/lib/careerAnchors";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -68,6 +70,13 @@ const INSIGHT_FIELDS = [
   { key: "workCulture",    label: "תרבות וסביבת עבודה",          icon: Coffee,        bgClass: "bg-pink-100 dark:bg-pink-900/40",    iconClass: "text-pink-600 dark:text-pink-400" },
   { key: "redFlag",        label: "דגל אדום — ממה להיזהר",       icon: AlertTriangle, bgClass: "bg-red-100 dark:bg-red-900/40",      iconClass: "text-red-600 dark:text-red-400" },
 ] as const;
+
+const INSIGHT_GROUPS: { label: string; icon: typeof AlertTriangle; keys: string[] }[] = [
+  { label: "הסבר פסיכולוגי",        icon: Lightbulb,     keys: ["mostImportant"] },
+  { label: "סביבת עבודה מתאימה",    icon: Building2,     keys: ["orgType", "centralization", "workCulture"] },
+  { label: "דפוסי החלטות קריירה",   icon: TrendingUp,    keys: ["negotiation", "promotionType"] },
+  { label: "סיכונים אפשריים",       icon: AlertTriangle, keys: ["redFlag"] },
+];
 
 const STEP_DURATION_MS = 3500;
 
@@ -437,6 +446,10 @@ export default function Results() {
 
   const PrimaryIcon = anchorIconMap[result.primaryAnchor.id] || Wrench;
   const primaryColor = anchorColorMap[result.primaryAnchor.id] ?? "hsl(217, 91%, 60%)";
+  const isCombined = hasCombinedAnchors(result);
+  const combinedSecond = isCombined ? result.allAnchorsRanked[1] : null;
+  const SecondaryIcon = combinedSecond ? (anchorIconMap[combinedSecond.anchor.id] || Wrench) : null;
+  const secondaryColor = combinedSecond ? (anchorColorMap[combinedSecond.anchor.id] ?? "hsl(217, 91%, 60%)") : null;
 
   const handleStartOver = () => {
     localStorage.removeItem('careerAnchorResults');
@@ -550,37 +563,80 @@ export default function Results() {
 
           <Card className="mb-4">
             <CardContent className="p-4 md:p-6">
-              <div className="flex flex-col md:flex-row items-center gap-4">
-                <div
-                  className="w-20 h-20 rounded-full flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: `${primaryColor}20` }}
-                >
-                  <PrimaryIcon className="w-10 h-10" style={{ color: primaryColor }} />
-                </div>
-                <div className="flex-1 text-center md:text-right">
-                  <h2
-                    className="text-2xl md:text-3xl font-bold text-foreground mb-1"
-                    data-testid="primary-anchor-name"
-                  >
-                    {result.primaryAnchor.name}
-                  </h2>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    {result.primaryAnchor.nameEn}
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed" data-testid="primary-anchor-description">
-                    {result.primaryAnchor.description}
-                  </p>
-                </div>
-              </div>
-              {result.secondaryAnchor && (
-                <div className="mt-4 pt-4 border-t border-border text-center md:text-right">
-                  <p className="text-sm text-muted-foreground">
-                    המצפן המשני שלך:{" "}
-                    <span className="font-semibold text-foreground">
-                      {result.secondaryAnchor.name}
-                    </span>
-                  </p>
-                </div>
+              {isCombined && combinedSecond && SecondaryIcon && secondaryColor ? (
+                <>
+                  <div className="text-center md:text-right mb-3">
+                    <Badge variant="secondary" className="text-sm px-3 py-1">מצפנים משולבים</Badge>
+                  </div>
+                  <div className="flex flex-col md:flex-row items-center gap-6">
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ backgroundColor: `${primaryColor}20` }}>
+                        <PrimaryIcon className="w-8 h-8" style={{ color: primaryColor }} />
+                      </div>
+                      <span className="text-xl font-bold text-muted-foreground">+</span>
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ backgroundColor: `${secondaryColor}20` }}>
+                        <SecondaryIcon className="w-8 h-8" style={{ color: secondaryColor }} />
+                      </div>
+                    </div>
+                    <div className="flex-1 text-center md:text-right space-y-3">
+                      <div>
+                        <h2 className="text-xl font-bold text-foreground mb-0.5 flex items-center gap-2 justify-center md:justify-start" data-testid="primary-anchor-name">
+                          {result.primaryAnchor.name}
+                          <Badge variant="outline" className="text-xs font-normal">{getAnchorPct(result.anchorScores[result.primaryAnchor.id])}%</Badge>
+                        </h2>
+                        <p className="text-sm text-muted-foreground leading-relaxed" data-testid="primary-anchor-description">
+                          {result.primaryAnchor.description}
+                        </p>
+                      </div>
+                      <div className="pt-2 border-t border-border">
+                        <h2 className="text-xl font-bold text-foreground mb-0.5 flex items-center gap-2 justify-center md:justify-start">
+                          {combinedSecond.anchor.name}
+                          <Badge variant="outline" className="text-xs font-normal">{getAnchorPct(result.anchorScores[combinedSecond.anchor.id])}%</Badge>
+                        </h2>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {combinedSecond.anchor.description}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-col md:flex-row items-center gap-4">
+                    <div
+                      className="w-20 h-20 rounded-full flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: `${primaryColor}20` }}
+                    >
+                      <PrimaryIcon className="w-10 h-10" style={{ color: primaryColor }} />
+                    </div>
+                    <div className="flex-1 text-center md:text-right">
+                      <h2
+                        className="text-2xl md:text-3xl font-bold text-foreground mb-1 flex items-center gap-2 justify-center md:justify-start"
+                        data-testid="primary-anchor-name"
+                      >
+                        {result.primaryAnchor.name}
+                        <Badge variant="outline" className="text-sm font-normal">{getAnchorPct(result.anchorScores[result.primaryAnchor.id])}%</Badge>
+                      </h2>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {result.primaryAnchor.nameEn}
+                      </p>
+                      <p className="text-muted-foreground leading-relaxed" data-testid="primary-anchor-description">
+                        {result.primaryAnchor.description}
+                      </p>
+                    </div>
+                  </div>
+                  {result.secondaryAnchor && (
+                    <div className="mt-4 pt-4 border-t border-border text-center md:text-right">
+                      <p className="text-sm text-muted-foreground">
+                        המצפן המשני שלך:{" "}
+                        <span className="font-semibold text-foreground">
+                          {result.secondaryAnchor.name}
+                        </span>
+                        <Badge variant="outline" className="mr-2 text-xs font-normal">{getAnchorPct(result.anchorScores[result.secondaryAnchor.id])}%</Badge>
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -805,6 +861,43 @@ export default function Results() {
             </CardContent>
           </Card>
 
+          {/* ── Score Bars Card ── */}
+          <Card data-testid="score-bars-card">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xl">ציוני כל העוגנים</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {result.allAnchorsRanked.map((item, index) => {
+                  const Icon = anchorIconMap[item.anchor.id] || Wrench;
+                  const color = anchorColorMap[item.anchor.id] ?? primaryColor;
+                  const pct = getAnchorPct(item.score);
+                  return (
+                    <div key={item.anchor.id} className="flex items-center gap-3" data-testid={`score-bar-row-${item.anchor.id}`}>
+                      <span className="text-xs text-muted-foreground w-4 text-center shrink-0">{index + 1}</span>
+                      <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
+                        <Icon className="w-3 h-3" style={{ color }} />
+                      </div>
+                      <span className="text-sm text-foreground shrink-0 w-36 truncate text-right" data-testid={`score-bar-name-${item.anchor.id}`}>
+                        {item.anchor.name}
+                      </span>
+                      <div className="flex-1 bg-muted rounded-full h-2.5 overflow-hidden">
+                        <div
+                          className="h-2.5 rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%`, backgroundColor: color }}
+                          data-testid={`score-bar-fill-${item.anchor.id}`}
+                        />
+                      </div>
+                      <span className="text-sm font-semibold text-foreground shrink-0 w-10 text-left" data-testid={`score-bar-pct-${item.anchor.id}`}>
+                        {pct}%
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* ── AI Insights Card ── */}
           <Card data-testid="insights-card">
             <CardHeader className="pb-2">
@@ -830,22 +923,38 @@ export default function Results() {
               )}
 
               {activeInsights && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="insights-grid">
-                  {INSIGHT_FIELDS.map(field => {
-                    const value = activeInsights[field.key as keyof AnchorInsights];
-                    const FieldIcon = field.icon;
+                <div className="space-y-5" data-testid="insights-grid">
+                  {INSIGHT_GROUPS.map(group => {
+                    const GroupIcon = group.icon;
+                    const fields = group.keys
+                      .map(k => INSIGHT_FIELDS.find(f => f.key === k))
+                      .filter(Boolean) as typeof INSIGHT_FIELDS[number][];
                     return (
-                      <div
-                        key={field.key}
-                        className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card"
-                        data-testid={`insight-${field.key}`}
-                      >
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${field.bgClass}`}>
-                          <FieldIcon className={`w-4 h-4 ${field.iconClass}`} />
+                      <div key={group.label}>
+                        <div className="flex items-center gap-2 mb-2 pb-1 border-b border-border">
+                          <GroupIcon className="w-4 h-4 text-muted-foreground" />
+                          <h3 className="text-sm font-semibold text-foreground">{group.label}</h3>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs text-muted-foreground font-medium mb-0.5">{field.label}</p>
-                          <p className="text-sm text-foreground leading-snug">{value}</p>
+                        <div className="space-y-2">
+                          {fields.map(field => {
+                            const value = activeInsights[field.key as keyof AnchorInsights];
+                            const FieldIcon = field.icon;
+                            return (
+                              <div
+                                key={field.key}
+                                className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card"
+                                data-testid={`insight-${field.key}`}
+                              >
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${field.bgClass}`}>
+                                  <FieldIcon className={`w-4 h-4 ${field.iconClass}`} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs text-muted-foreground font-medium mb-0.5">{field.label}</p>
+                                  <p className="text-sm text-foreground leading-snug">{value}</p>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -876,45 +985,8 @@ export default function Results() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {/* Score summary table */}
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-2">ציוני כל העוגנים</h3>
-                  <div className="space-y-2">
-                    {result.allAnchorsRanked.map((item, index) => {
-                      const color = anchorColorMap[item.anchor.id] ?? primaryColor;
-                      const pct = Math.round((item.score / 25) * 100);
-                      return (
-                        <div key={item.anchor.id} className="flex items-center gap-3">
-                          <span className="text-xs text-muted-foreground w-4 text-center shrink-0">
-                            {index + 1}
-                          </span>
-                          <span
-                            className="text-sm text-foreground shrink-0 w-44 truncate text-right"
-                            data-testid={`report-anchor-name-${item.anchor.id}`}
-                          >
-                            {item.anchor.name}
-                          </span>
-                          <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
-                            <div
-                              className="h-2 rounded-full transition-all"
-                              style={{ width: `${pct}%`, backgroundColor: color }}
-                              data-testid={`report-anchor-bar-${item.anchor.id}`}
-                            />
-                          </div>
-                          <span
-                            className="text-sm font-semibold text-foreground shrink-0 w-12 text-left"
-                            data-testid={`report-anchor-score-${item.anchor.id}`}
-                          >
-                            {item.score} / 25
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 {/* Interpretation */}
-                <div className="pt-3 border-t border-border">
+                <div>
                   <h3 className="text-sm font-semibold text-foreground mb-2">פרשנות</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. {result.primaryAnchor.description}
