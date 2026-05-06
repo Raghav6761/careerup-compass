@@ -20,7 +20,6 @@ const ANCHOR_NAMES_HE: Record<string, string> = {
   lifestyle: "אורח חיים משולב",
 };
 
-const VALID_ANCHORS = new Set(Object.keys(ANCHOR_NAMES_HE));
 
 const userProfileSchema = z.object({
   status: z.string().optional(),
@@ -38,22 +37,6 @@ const requestSchema = z.object({
   userProfile: userProfileSchema,
 });
 
-const geminiPickSchema = z.array(
-  z.object({
-    title: z.string(),
-    anchor: z.string().default("technical"),
-    reason: z.string().default(""),
-    education: z.string().default(""),
-  })
-);
-
-export interface GeminiCareer {
-  hebrewTitle: string;
-  anchorId: string;
-  reason: string;
-  education: string;
-  rank: number;
-}
 
 const chatRequestSchema = z.object({
   message: z.string().min(1),
@@ -126,7 +109,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  app.post("/api/career-recommendations", async (req, res) => {
+  app.post("/api/anchor-insights", async (req, res) => {
     const body = requestSchema.safeParse(req.body);
     if (!body.success) {
       return res.status(400).json({ error: "Invalid request body" });
@@ -135,8 +118,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const { anchorScores, userProfile } = body.data;
 
     try {
-      const anchorProfile = Object.entries(anchorScores)
-        .sort(([, a], [, b]) => b - a)
+      const sorted = Object.entries(anchorScores).sort(([, a], [, b]) => b - a);
+      const primaryAnchorId = sorted[0]?.[0] ?? "technical";
+      const primaryAnchorName = ANCHOR_NAMES_HE[primaryAnchorId] ?? primaryAnchorId;
+      const secondaryAnchorName = sorted[1] ? (ANCHOR_NAMES_HE[sorted[1][0]] ?? sorted[1][0]) : null;
+
+      const anchorProfile = sorted
         .map(([id, score]) => `${ANCHOR_NAMES_HE[id] ?? id}:${score}`)
         .join(" | ");
 
@@ -150,150 +137,73 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         profileLines.push(`- השכלה: ${eduStr}`);
       }
       if (userProfile?.ageRange) profileLines.push(`- טווח גיל: ${userProfile.ageRange}`);
-      if (userProfile?.passions) profileLines.push(`- תחומי עניין ותיאור עצמי: ${userProfile.passions}`);
-      if (userProfile?.currentRole) profileLines.push(`- רקע ותפקיד נוכחי: ${userProfile.currentRole}`);
-      if (userProfile?.cvText) profileLines.push(`- קורות חיים (תמצית):\n${userProfile.cvText.slice(0, 2000)}`);
+      if (userProfile?.passions) profileLines.push(`- תחומי עניין: ${userProfile.passions}`);
+      if (userProfile?.currentRole) profileLines.push(`- תפקיד נוכחי: ${userProfile.currentRole}`);
+      if (userProfile?.cvText) profileLines.push(`- קורות חיים:\n${userProfile.cvText.slice(0, 1500)}`);
 
       const personalSection = profileLines.length > 0
-        ? `\nפרופיל אישי של המשתמש:\n${profileLines.join("\n")}\n`
+        ? `\nפרופיל אישי:\n${profileLines.join("\n")}\n`
         : "";
 
-      const filteringRules = profileLines.length > 0 ? `
-כללי סינון חובה:
-1. התאמת השכלה: בחר מקצועות שדורשים רמת השכלה התואמת את זו שצוינה.
-   - "ללא תואר" → אל תציע מקצועות הדורשים תואר אקדמי.
-   - "תעודה / הנדסאי" → העדף מקצועות טכניים-מקצועיים.
-   - "תואר ראשון" / "תואר שני ומעלה" → אל תציע מקצועות שדורשים הכשרה מקצועית בלבד (כבאי, שוטר, נהג, טבח וכד').
-2. התאמת מטרה:
-   - "להתקדם בתחום הנוכחי" → תן עדיפות למקצועות המשך ישיר.
-   - "כניסה לתחום חדש" / "שינוי קריירה" → תן עדיפות למקצועות שניתן להיכנס אליהם מרקע אחר.
-   - "לעבוד משכיר לעצמאי/פרילנס" → תן עדיפות למקצועות עם פוטנציאל עצמאי.
-   - "לעבור מעצמאי לשכר" → תן עדיפות למקצועות ארגוניים.
-3. רקע מקצועי: אם צוינו קורות חיים או רקע — תן עדיפות למקצועות שדורשים מיומנויות דומות.
-` : "";
-
-      const prompt = `אתה יועץ קריירה ישראלי מומחה.
+      const prompt = `אתה יועץ קריירה ישראלי מומחה המתמחה בתאוריית מצפני הקריירה של Edgar Schein.
 
 פרופיל מצפני קריירה (ציון מתוך 15): ${anchorProfile}
-${personalSection}${filteringRules}
-המשימה: הצע בדיוק 20 קריירות שיש להן ביקוש גבוה בשוק העבודה הישראלי ב-2025 ובשנים הקרובות (2026-2028), ומתאימות לפרופיל המצפנים והפרופיל האישי של המשתמש.
+מצפן ראשי: ${primaryAnchorName}${secondaryAnchorName ? `\nמצפן משני: ${secondaryAnchorName}` : ""}
+${personalSection}
+המשימה: צור 7 תובנות מקצועיות קצרות וממוקדות עבור אדם עם המצפן הראשי "${primaryAnchorName}".
 
-הקפד:
-- שמות המקצועות יהיו בעברית ברורה שמוכרת בישראל (לדוגמה: "מהנדס תוכנה", "אנליסט נתונים", "מנהל מוצר")
-- בחר מקצועות עם ביקוש אמיתי וצמיחה בשוק הישראלי בלבד
-- לכל מקצוע ציין את מצפן הקריירה הדומיננטי (אחד מ: technical, managerial, autonomy, security, entrepreneurial, service, challenge, lifestyle)
-- הסיבה תהיה משפט אחד קצר שמסביר למה המקצוע מתאים לפרופיל הספציפי הזה
-- לכל מקצוע הוסף שדה "education" עם תיאור קצר של הלימודים הנדרשים בישראל (לדוגמה: "תואר ראשון בהנדסת תוכנה", "קורס מקצועי / בוטקמפ"). אם אין דרישת לימוד פורמלית — החזר מחרוזת ריקה "" בלבד
+החזר JSON עם בדיוק 7 שדות:
+- mostImportant: מה הדבר הכי חשוב לו בתפקיד (משפט ספציפי אחד)
+- negotiation: על מה הוא יתמקח בחוזה העבודה (2-3 פריטים, פסיק מפריד)
+- promotionType: סוג הקידום שישמח אותו ביותר (משפט אחד)
+- orgType: גודל וסוג ארגון מתאים (סטארטאפ/חברה גדולה/ממשלה וכו' עם הסבר קצר)
+- centralization: רמת ריכוזיות מועדפת — ביזורי/ריכוזי/היברידי עם הסבר קצר
+- workCulture: תרבות וסביבת עבודה אידאלית (משפט אחד)
+- redFlag: דגל אדום — סביבת עבודה שתגרום לאי-שביעות רצון (משפט אחד, קצר)
 
-החזר ONLY מערך JSON של בדיוק 20 אובייקטים:
-[{"title":"שם המקצוע בעברית","anchor":"technical","reason":"סיבה קצרה בעברית","education":"דרישת לימוד או ריק"},...]
-
-JSON בלבד, ללא markdown.`;
+כל תשובה עברית טבעית, קצרה, ספציפית לפרופיל הייחודי הזה.`;
 
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         config: {
-          maxOutputTokens: 8192,
+          maxOutputTokens: 2048,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
             properties: {
-              careers: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title:     { type: Type.STRING },
-                    anchor:    { type: Type.STRING },
-                    reason:    { type: Type.STRING },
-                    education: { type: Type.STRING },
-                  },
-                  required: ["title", "anchor", "reason", "education"],
-                },
-              },
+              mostImportant:  { type: Type.STRING },
+              negotiation:    { type: Type.STRING },
+              promotionType:  { type: Type.STRING },
+              orgType:        { type: Type.STRING },
+              centralization: { type: Type.STRING },
+              workCulture:    { type: Type.STRING },
+              redFlag:        { type: Type.STRING },
             },
-            required: ["careers"],
+            required: ["mostImportant", "negotiation", "promotionType", "orgType", "centralization", "workCulture", "redFlag"],
           },
         },
       });
 
       const raw = response.text ?? "";
+      let insights: Record<string, string>;
 
-      if (process.env.NODE_ENV !== "production") {
-        console.log("[career-rec] raw length:", raw.length);
-        console.log("[career-rec] raw (first 500):", raw.slice(0, 500));
-        if (raw.length > 500) console.log("[career-rec] raw (last 200):", raw.slice(-200));
-      }
-
-      // Sanitize: strip BOM, fancy quotes, and any non-JSON prefix/suffix
-      const sanitize = (s: string) =>
-        s
-          .replace(/^\uFEFF/, "")                // BOM
-          .replace(/[\u200E\u200F\u202A-\u202E]/g, "") // bidi marks
-          .replace(/[""]/g, '"')                 // fancy double quotes
-          .replace(/['']/g, "'")                 // fancy single quotes
-          .trim();
-
-      const tryParse = (s: string) => {
-        const clean = sanitize(s);
-        const direct = JSON.parse(clean);
-        return Array.isArray(direct)
-          ? direct
-          : ((direct.careers ?? Object.values(direct)[0]) as unknown[]);
-      };
-
-      let geminiPicks: Array<{ title: string; anchor: string; reason: string; education: string }> = [];
-
-      let parseErr: unknown = null;
       try {
-        const asArray = tryParse(raw);
-        const parsed = geminiPickSchema.safeParse(asArray);
-        if (parsed.success) {
-          geminiPicks = parsed.data;
+        const cleaned = raw.replace(/^\uFEFF/, "").replace(/[""]/g, '"').trim();
+        insights = JSON.parse(cleaned);
+      } catch {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (match) {
+          insights = JSON.parse(match[0]);
         } else {
-          console.warn("[career-rec] schema mismatch:", parsed.error.issues.slice(0, 3));
-        }
-      } catch (e) {
-        parseErr = e;
-        console.warn("[career-rec] JSON.parse failed:", e instanceof Error ? e.message : String(e));
-
-        // Fallback: extract the outermost {...} or [...] and retry
-        const objMatch = raw.match(/\{[\s\S]*\}/);
-        const arrMatch = raw.match(/\[[\s\S]*\]/);
-        const candidate = objMatch?.[0] ?? arrMatch?.[0];
-        if (candidate) {
-          try {
-            const asArray = tryParse(candidate);
-            const parsed = geminiPickSchema.safeParse(asArray);
-            if (parsed.success) {
-              geminiPicks = parsed.data;
-              parseErr = null;
-            } else {
-              console.warn("[career-rec] fallback schema mismatch:", parsed.error.issues.slice(0, 3));
-            }
-          } catch (e2) {
-            console.warn("[career-rec] fallback parse failed:", e2 instanceof Error ? e2.message : String(e2));
-          }
-        }
-
-        if (parseErr) {
-          console.warn("[career-rec] No usable JSON in Gemini response. Raw length:", raw.length);
+          throw new Error("Could not parse Gemini response");
         }
       }
 
-      const recommendations: GeminiCareer[] = geminiPicks.slice(0, 20).map((p, idx) => ({
-        hebrewTitle: p.title,
-        anchorId: VALID_ANCHORS.has(p.anchor) ? p.anchor : "technical",
-        reason: p.reason,
-        education: p.education ?? "",
-        rank: idx + 1,
-      }));
-
-      res.json({ recommendations });
+      res.json({ insights });
     } catch (err) {
-      console.error("[career-rec] error:", err);
-      res.status(500).json({ error: "Failed to generate recommendations" });
+      console.error("[anchor-insights] error:", err);
+      res.status(500).json({ error: "Failed to generate insights" });
     }
   });
 

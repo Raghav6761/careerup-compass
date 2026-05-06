@@ -99,13 +99,6 @@ export default function ResultsWelcomeModal({ open, onClose }: ResultsWelcomeMod
               </p>
             </div>
 
-            <div className="space-y-1.5">
-              <p className="font-semibold text-foreground text-base">🚀 20 מקצועות? אל תיבהל!</p>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                כן, זה נשמע הרבה — אבל זו רק נקודת ההתחלה. לאורך התהליך עם CareerUp הרשימה תצטמצם ותתכוונן, עד שנגיע יחד לכיוון קריירה אחד ומדויק בשבילך 🎯
-              </p>
-            </div>
-
             <div className="space-y-1.5 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
               <p className="font-semibold text-blue-700 dark:text-blue-300 text-base">📥 חשוב לפני שממשיכים:</p>
               <p className="text-sm text-blue-700 dark:text-blue-300 leading-relaxed">

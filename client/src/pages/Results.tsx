@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import {
   Home, RotateCcw, Wrench, Users, Bird, Shield, Lightbulb, Heart, Trophy, Scale, Download,
   Sparkles, Loader2, BarChart2, Database, Calculator, FileText, CheckCircle, PenLine,
-  MessageCircle, Send, GraduationCap
+  MessageCircle, Send, Star, TrendingUp, Building2, Network, Coffee, AlertTriangle
 } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 import {
@@ -52,64 +52,33 @@ const anchorColorMap: Record<string, string> = {
 
 const ANALYSIS_STEPS = [
   { icon: BarChart2, label: "קורא את פרופיל המצפנים שלך" },
-  { icon: Database, label: "סורק מאגר המקצועות" },
+  { icon: Database, label: "מנתח את עוצמת העוגנים" },
   { icon: Calculator, label: "מחשב התאמה אישית" },
   { icon: Sparkles, label: "שולח ל-AI לניתוח" },
-  { icon: Trophy, label: "AI מדרג לפי הפרופיל שלך" },
+  { icon: Trophy, label: "AI מעמיק בפרופיל שלך" },
   { icon: FileText, label: "מכין את הדוח האישי שלך..." },
 ];
 
+const INSIGHT_FIELDS = [
+  { key: "mostImportant",  label: "מה הכי חשוב לך בתפקיד?",    icon: Star,          bgClass: "bg-yellow-100 dark:bg-yellow-900/40", iconClass: "text-yellow-600 dark:text-yellow-400" },
+  { key: "negotiation",    label: "על מה תתמקח בחוזה?",         icon: Scale,         bgClass: "bg-blue-100 dark:bg-blue-900/40",    iconClass: "text-blue-600 dark:text-blue-400" },
+  { key: "promotionType",  label: "סוג הקידום שישמח אותך",       icon: TrendingUp,    bgClass: "bg-green-100 dark:bg-green-900/40",  iconClass: "text-green-600 dark:text-green-400" },
+  { key: "orgType",        label: "גודל וסוג ארגון מתאים",       icon: Building2,     bgClass: "bg-purple-100 dark:bg-purple-900/40",iconClass: "text-purple-600 dark:text-purple-400" },
+  { key: "centralization", label: "רמת ריכוזיות מועדפת",         icon: Network,       bgClass: "bg-orange-100 dark:bg-orange-900/40",iconClass: "text-orange-600 dark:text-orange-400" },
+  { key: "workCulture",    label: "תרבות וסביבת עבודה",          icon: Coffee,        bgClass: "bg-pink-100 dark:bg-pink-900/40",    iconClass: "text-pink-600 dark:text-pink-400" },
+  { key: "redFlag",        label: "דגל אדום — ממה להיזהר",       icon: AlertTriangle, bgClass: "bg-red-100 dark:bg-red-900/40",      iconClass: "text-red-600 dark:text-red-400" },
+] as const;
+
 const STEP_DURATION_MS = 3500;
 
-interface GeminiRecommendation {
-  hebrewTitle: string;
-  anchorId: string;
-  reason: string;
-  education: string;
-  rank: number;
-}
-
-function OccupationCard({ occ }: { occ: GeminiRecommendation }) {
-  const { rank, reason } = occ;
-  const color = anchorColorMap[occ.anchorId] ?? "hsl(217, 91%, 60%)";
-  const Icon = anchorIconMap[occ.anchorId] ?? Wrench;
-  const anchor = careerAnchors.find(a => a.id === occ.anchorId);
-
-  return (
-    <div
-      className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/30 transition-colors"
-      data-testid={`occupation-card-${rank}`}
-    >
-      <span
-        className="text-sm font-bold tabular-nums shrink-0 w-6 text-center mt-0.5"
-        style={{ color }}
-        data-testid={`occupation-rank-${rank}`}
-      >
-        {rank}
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-foreground leading-snug" data-testid={`occupation-title-${rank}`}>
-          {occ.hebrewTitle}
-        </p>
-        {reason && (
-          <p className="text-xs text-muted-foreground mt-0.5 leading-snug" data-testid={`occupation-reason-${rank}`}>{reason}</p>
-        )}
-        {occ.education && (
-          <div className="text-xs text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`occupation-education-${rank}`}>
-            <GraduationCap className="h-3 w-3 shrink-0 mt-0.5" />
-            <span className="flex-1 min-w-0"><span className="font-medium">לימודים מתאימים: </span>{occ.education}</span>
-          </div>
-        )}
-      </div>
-      <div
-        className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center mt-0.5"
-        style={{ backgroundColor: `${color}20` }}
-        title={anchor?.name}
-      >
-        <Icon className="w-3.5 h-3.5" style={{ color }} />
-      </div>
-    </div>
-  );
+interface AnchorInsights {
+  mostImportant: string;
+  negotiation: string;
+  promotionType: string;
+  orgType: string;
+  centralization: string;
+  workCulture: string;
+  redFlag: string;
 }
 
 function AnalysisScreen({ currentStep }: { currentStep: number }) {
@@ -194,35 +163,28 @@ function AnalysisScreen({ currentStep }: { currentStep: number }) {
   );
 }
 
-const RECOMMENDATIONS_CACHE_KEY = 'careerRecommendationsCache';
+const INSIGHTS_CACHE_KEY = 'careerInsightsCache';
 
 function hashAnchorScores(scores: Record<string, number>): string {
-  const sorted = Object.keys(scores).sort().map(k => `${k}:${scores[k]}`).join(',');
-  return sorted;
+  return Object.keys(scores).sort().map(k => `${k}:${scores[k]}`).join(',');
 }
 
-function getCachedRecommendations(scores: Record<string, number>): GeminiRecommendation[] | null {
+function getCachedInsights(scores: Record<string, number>): AnchorInsights | null {
   try {
-    const raw = localStorage.getItem(RECOMMENDATIONS_CACHE_KEY);
+    const raw = localStorage.getItem(INSIGHTS_CACHE_KEY);
     if (!raw) return null;
     const cache = JSON.parse(raw);
-    const hash = hashAnchorScores(scores);
-    if (cache.hash === hash && Array.isArray(cache.recommendations) && cache.recommendations.length > 0) {
-      return cache.recommendations as GeminiRecommendation[];
+    if (cache.hash === hashAnchorScores(scores) && cache.insights) {
+      return cache.insights as AnchorInsights;
     }
-  } catch {
-    // ignore parse errors
-  }
+  } catch { /* ignore */ }
   return null;
 }
 
-function setCachedRecommendations(scores: Record<string, number>, recommendations: GeminiRecommendation[]) {
+function saveInsightsToCache(scores: Record<string, number>, insights: AnchorInsights) {
   try {
-    const hash = hashAnchorScores(scores);
-    localStorage.setItem(RECOMMENDATIONS_CACHE_KEY, JSON.stringify({ hash, recommendations }));
-  } catch {
-    // ignore storage errors
-  }
+    localStorage.setItem(INSIGHTS_CACHE_KEY, JSON.stringify({ hash: hashAnchorScores(scores), insights }));
+  } catch { /* ignore */ }
 }
 
 // Read localStorage synchronously so the first render already knows if we have cached data
@@ -231,8 +193,8 @@ function readInitialState() {
     const stored = localStorage.getItem('careerAnchorResults');
     if (!stored) return null;
     const result = JSON.parse(stored) as QuestionnaireResult;
-    const cachedRecs = getCachedRecommendations(result.anchorScores);
-    return { result, cachedRecs };
+    const cachedInsights = getCachedInsights(result.anchorScores);
+    return { result, cachedInsights };
   } catch {
     return null;
   }
@@ -243,9 +205,9 @@ export default function Results() {
 
   // Lazy initialisers so the first render never shows the analysis screen if cache exists
   const [result, setResult] = useState<QuestionnaireResult | null>(() => readInitialState()?.result ?? null);
-  const [cachedRecs, setCachedRecs] = useState<GeminiRecommendation[] | null>(() => readInitialState()?.cachedRecs ?? null);
-  const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">(() => readInitialState()?.cachedRecs ? "done" : "analyzing");
-  const [showResults, setShowResults] = useState(() => !!(readInitialState()?.cachedRecs));
+  const [cachedInsights, setCachedInsights] = useState<AnchorInsights | null>(() => readInitialState()?.cachedInsights ?? null);
+  const [analysisPhase, setAnalysisPhase] = useState<"analyzing" | "done">(() => readInitialState()?.cachedInsights ? "done" : "analyzing");
+  const [showResults, setShowResults] = useState(() => !!(readInitialState()?.cachedInsights));
 
   const [currentStep, setCurrentStep] = useState(0);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
@@ -275,13 +237,14 @@ export default function Results() {
     }
   }, [setLocation]);
 
-  const recommendationMutation = useMutation({
+  const insightsMutation = useMutation({
     mutationFn: async (data: { anchorScores: Record<string, number>; userProfile?: object }) => {
-      const res = await apiRequest("POST", "/api/career-recommendations", data);
-      return res.json() as Promise<{ recommendations: GeminiRecommendation[] }>;
+      const res = await apiRequest("POST", "/api/anchor-insights", data);
+      return res.json() as Promise<{ insights: AnchorInsights }>;
     },
     onSuccess: (data, variables) => {
-      setCachedRecommendations(variables.anchorScores, data.recommendations);
+      setCachedInsights(data.insights);
+      saveInsightsToCache(variables.anchorScores, data.insights);
     },
   });
 
@@ -291,11 +254,11 @@ export default function Results() {
 
   useEffect(() => {
     if (!result) return;
-    if (cachedRecs) return;
-    if (recommendationMutation.status !== "idle") return;
+    if (cachedInsights) return;
+    if (insightsMutation.status !== "idle") return;
     const profile = getUserProfile();
-    recommendationMutation.mutate({ anchorScores: result.anchorScores, userProfile: profile });
-  }, [result, cachedRecs]);
+    insightsMutation.mutate({ anchorScores: result.anchorScores, userProfile: profile });
+  }, [result, cachedInsights]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
   useEffect(() => {
@@ -324,7 +287,7 @@ export default function Results() {
   useEffect(() => {
     if (analysisPhase !== "analyzing") return;
     if (currentStep < ANALYSIS_STEPS.length - 1) return;
-    if (recommendationMutation.isPending) return;
+    if (insightsMutation.isPending) return;
     if (lastStepStartTimeRef.current === null) return;
 
     const elapsed = Date.now() - lastStepStartTimeRef.current;
@@ -336,7 +299,7 @@ export default function Results() {
     }, remaining);
 
     return () => clearTimeout(timeout);
-  }, [currentStep, recommendationMutation.isPending, analysisPhase]);
+  }, [currentStep, insightsMutation.isPending, analysisPhase]);
 
   // Trigger fade-in and welcome modal only when transitioning from analysis (not on cache-load)
   useEffect(() => {
@@ -477,7 +440,7 @@ export default function Results() {
 
   const handleStartOver = () => {
     localStorage.removeItem('careerAnchorResults');
-    localStorage.removeItem(RECOMMENDATIONS_CACHE_KEY);
+    localStorage.removeItem(INSIGHTS_CACHE_KEY);
     localStorage.removeItem('questionnaireProgress');
     localStorage.removeItem('userProfile');
     setLocation('/questionnaire');
@@ -532,11 +495,7 @@ export default function Results() {
     }
   };
 
-  const topCareers = cachedRecs ?? recommendationMutation.data?.recommendations ?? [];
-
-  const anchorsInResults = Array.from(new Set(topCareers.map(c => c.anchorId)))
-    .map(id => careerAnchors.find(a => a.id === id))
-    .filter(Boolean) as typeof careerAnchors;
+  const activeInsights = cachedInsights ?? insightsMutation.data?.insights ?? null;
 
   return (
     <>
@@ -846,84 +805,66 @@ export default function Results() {
             </CardContent>
           </Card>
 
-          {/* ── AI Career Recommendations Card ── */}
-          <Card>
+          {/* ── AI Insights Card ── */}
+          <Card data-testid="insights-card">
             <CardHeader className="pb-2">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <CardTitle className="text-xl">20 הקריירות המומלצות לך</CardTitle>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full" data-testid="badge-ai">
-                      <Sparkles className="w-3 h-3" />
-                      <span>AI</span>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    נבחרו ודורגו על ידי AI לפי פרופיל המצפנים הייחודי שלך
-                  </p>
+              <div className="flex items-center gap-2 mb-1">
+                <CardTitle className="text-xl">תובנות מעמיקות לפי הפרופיל שלך</CardTitle>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full" data-testid="badge-ai-insights">
+                  <Sparkles className="w-3 h-3" />
+                  <span>AI</span>
                 </div>
-                {topCareers.length > 0 && (
-                  <Badge variant="outline" className="shrink-0 text-sm px-3 py-1" data-testid="careers-count-badge">
-                    {topCareers.length} מקצועות
-                  </Badge>
-                )}
               </div>
+              <p className="text-sm text-muted-foreground">
+                בהתבסס על המצפן הראשי שלך — {result.primaryAnchor.name}
+              </p>
+            </CardHeader>
 
-              {/* Legend */}
-              {anchorsInResults.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {anchorsInResults.map(anchor => {
-                    const Icon = anchorIconMap[anchor.id] || Wrench;
-                    const color = anchorColorMap[anchor.id] ?? primaryColor;
+            <CardContent>
+              {insightsMutation.isPending && !activeInsights && (
+                <div className="space-y-3" data-testid="insights-loading">
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <div key={i} className="h-14 rounded-lg bg-muted/40 animate-pulse" />
+                  ))}
+                </div>
+              )}
+
+              {activeInsights && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="insights-grid">
+                  {INSIGHT_FIELDS.map(field => {
+                    const value = activeInsights[field.key as keyof AnchorInsights];
+                    const FieldIcon = field.icon;
                     return (
                       <div
-                        key={anchor.id}
-                        className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                        key={field.key}
+                        className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card"
+                        data-testid={`insight-${field.key}`}
                       >
-                        <div
-                          className="w-4 h-4 rounded-full flex items-center justify-center"
-                          style={{ backgroundColor: `${color}25` }}
-                        >
-                          <Icon className="w-2.5 h-2.5" style={{ color }} />
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${field.bgClass}`}>
+                          <FieldIcon className={`w-4 h-4 ${field.iconClass}`} />
                         </div>
-                        <span>{anchor.name.replace('מצפן ', '')}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs text-muted-foreground font-medium mb-0.5">{field.label}</p>
+                          <p className="text-sm text-foreground leading-snug">{value}</p>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               )}
-            </CardHeader>
 
-            <CardContent>
-              {recommendationMutation.isError && (
-                <div className="text-center py-8" data-testid="ai-error-state">
-                  <p className="text-sm text-muted-foreground mb-3">לא ניתן לטעון המלצות כרגע</p>
+              {insightsMutation.isError && !activeInsights && (
+                <div className="text-center py-8" data-testid="insights-error">
+                  <p className="text-sm text-muted-foreground mb-3">לא ניתן לטעון תובנות כרגע</p>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      recommendationMutation.mutate({ anchorScores: result.anchorScores, userProfile: getUserProfile() });
-                    }}
-                    data-testid="button-retry-ai"
+                    onClick={() => insightsMutation.mutate({ anchorScores: result.anchorScores, userProfile: getUserProfile() })}
+                    data-testid="button-retry-insights"
                   >
                     נסה שוב
                   </Button>
                 </div>
-              )}
-
-              {topCareers.length > 0 && (
-                <div
-                  className="grid grid-cols-1 md:grid-cols-2 gap-2"
-                  data-testid="careers-list"
-                >
-                  {topCareers.map((occ) => (
-                    <OccupationCard key={occ.rank} occ={occ} />
-                  ))}
-                </div>
-              )}
-
-              {!recommendationMutation.isError && topCareers.length === 0 && (
-                <p className="text-muted-foreground text-center py-8">אין נתונים זמינים</p>
               )}
             </CardContent>
           </Card>
@@ -976,7 +917,7 @@ export default function Results() {
                 <div className="pt-3 border-t border-border">
                   <h3 className="text-sm font-semibold text-foreground mb-2">פרשנות</h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. רשימת 20 הקריירות שלמעלה נבחרה ודורגה על ידי AI על בסיס פרופיל המצפנים המלא שלך, תוך שקלול כל המצפנים לפי עוצמתם. {result.primaryAnchor.description}
+                    המצפן הראשי שלך הוא <strong className="text-foreground">{result.primaryAnchor.name}</strong>{result.secondaryAnchor ? `, ומצפן משני הוא ${result.secondaryAnchor.name}` : ''}. {result.primaryAnchor.description}
                   </p>
                 </div>
               </div>
