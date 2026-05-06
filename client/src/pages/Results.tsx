@@ -532,7 +532,7 @@ export default function Results() {
       });
 
       // Find the actual content container to know how wide the content really is
-      const containerEl = pageEl.querySelector('.container') as HTMLElement | null;
+      const containerEl = document.getElementById('pdf-content');
       const pageRect = pageEl.getBoundingClientRect();
       const contentRect = (containerEl ?? pageEl).getBoundingClientRect();
 
@@ -587,7 +587,7 @@ export default function Results() {
     >
       {/* ── Header ── */}
       <div className="py-4 px-4">
-        <div className="relative max-w-4xl mx-auto">
+        <div id="pdf-content" className="relative max-w-4xl mx-auto">
           <div className="flex justify-center mb-4">
             <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
           </div>
