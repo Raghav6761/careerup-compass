@@ -45,7 +45,7 @@ export default function Home() {
             </Link>
             
             <p className="text-sm text-muted-foreground mt-4">
-              24 שאלות קצרות - כ-5 דקות למילוי
+              40 שאלות קצרות - כ-7 דקות למילוי
             </p>
           </div>
         </div>
@@ -104,7 +104,7 @@ export default function Home() {
                 </div>
                 <h3 className="font-semibold text-foreground mb-2">מלא את השאלון</h3>
                 <p className="text-sm text-muted-foreground">
-                  דרג 24 היגדים בסולם של 1-5 לפי מידת ההסכמה שלך
+                  דרג 40 היגדים בסולם של 1-5 לפי מידת ההסכמה שלך
                 </p>
               </CardContent>
             </Card>

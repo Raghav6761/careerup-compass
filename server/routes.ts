@@ -60,7 +60,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const { message, history, context } = body.data;
 
     const anchorProfileText = context.allAnchorsRanked
-      .map(a => `${a.name}: ${a.score}/15`)
+      .map(a => `${a.name}: ${a.score}/25`)
       .join(" | ");
 
     const systemPrompt = `אתה יועץ קריירה ישראלי ידידותי ומקצועי. אתה עוזר למשתמש להבין את תוצאות מבחן מצפני הקריירה שלו (מבוסס על תאוריית Edgar Schein).

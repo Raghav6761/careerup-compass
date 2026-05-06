@@ -432,7 +432,7 @@ export default function Results() {
     anchor: getShortLabel(anchor.name),
     fullName: anchor.name,
     score: result.anchorScores[anchor.id],
-    maxScore: 15
+    maxScore: 25
   }));
 
   const PrimaryIcon = anchorIconMap[result.primaryAnchor.id] || Wrench;
@@ -688,7 +688,7 @@ export default function Results() {
                           return (
                             <div className="bg-popover border border-border rounded-md p-3 shadow-lg">
                               <p className="font-semibold text-foreground">{data.fullName}</p>
-                              <p className="text-muted-foreground">ציון: {data.score} / 15</p>
+                              <p className="text-muted-foreground">ציון: {data.score} / 25</p>
                             </div>
                           );
                         }
@@ -882,7 +882,7 @@ export default function Results() {
                   <div className="space-y-2">
                     {result.allAnchorsRanked.map((item, index) => {
                       const color = anchorColorMap[item.anchor.id] ?? primaryColor;
-                      const pct = Math.round((item.score / 15) * 100);
+                      const pct = Math.round((item.score / 25) * 100);
                       return (
                         <div key={item.anchor.id} className="flex items-center gap-3">
                           <span className="text-xs text-muted-foreground w-4 text-center shrink-0">
@@ -905,7 +905,7 @@ export default function Results() {
                             className="text-sm font-semibold text-foreground shrink-0 w-12 text-left"
                             data-testid={`report-anchor-score-${item.anchor.id}`}
                           >
-                            {item.score} / 15
+                            {item.score} / 25
                           </span>
                         </div>
                       );
