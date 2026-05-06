@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench, FileText } from "lucide-react";
+import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
 import logoSrc from "@assets/image_1773997112488.png";
 
 const anchorIcons = [
@@ -17,7 +17,13 @@ const anchorIcons = [
 ];
 
 export default function Home() {
-  const [hasResults] = useState(() => !!localStorage.getItem('careerAnchorResults'));
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (localStorage.getItem('careerAnchorResults')) {
+      setLocation('/results');
+    }
+  }, [setLocation]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -40,21 +46,9 @@ export default function Home() {
               כלי הכוונה תעסוקתית מבוסס מחקר שיעזור לך להבין מה באמת מניע אותך בקריירה ולמצוא את המקצועות המתאימים לך ביותר.
             </p>
             
-            {hasResults && (
-              <div className="mb-4">
-                <Link href="/results">
-                  <Button size="lg" variant="default" className="gap-2 text-lg px-8 py-6" data-testid="button-view-results">
-                    <FileText className="w-5 h-5" />
-                    <span>צפה בתוצאות שלי</span>
-                  </Button>
-                </Link>
-                <p className="text-sm text-muted-foreground mt-2">יש לך דוח שמור מהשאלון האחרון</p>
-              </div>
-            )}
-
             <Link href="/questionnaire">
-              <Button size="lg" variant={hasResults ? "outline" : "default"} className="gap-2 text-lg px-8 py-6" data-testid="button-start-questionnaire">
-                <span>{hasResults ? "התחל שאלון חדש" : "התחל את השאלון"}</span>
+              <Button size="lg" className="gap-2 text-lg px-8 py-6" data-testid="button-start-questionnaire">
+                <span>התחל את השאלון</span>
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>
