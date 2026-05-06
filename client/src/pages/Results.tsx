@@ -528,23 +528,15 @@ export default function Results() {
         pixelRatio: 2,
       });
 
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-
       const img = new Image();
       img.src = dataUrl;
       await new Promise(res => { img.onload = res; });
-      const ratio = pageW / img.width;
-      const scaledH = img.height * ratio;
 
-      let yOffset = 0;
-      while (yOffset < scaledH) {
-        if (yOffset > 0) pdf.addPage();
-        pdf.addImage(dataUrl, 'JPEG', 0, -yOffset, pageW, scaledH);
-        yOffset += pageH;
-      }
+      const pageW = 210; // A4 width in mm
+      const scaledH = img.height * (pageW / img.width);
 
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, scaledH] });
+      pdf.addImage(dataUrl, 'JPEG', 0, 0, pageW, scaledH);
       pdf.save('מצפן-הקריירה-תוצאות.pdf');
     } catch (err) {
       console.error('PDF export failed:', err);
