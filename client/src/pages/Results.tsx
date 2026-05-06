@@ -567,6 +567,9 @@ export default function Results() {
                 <>
                   <div className="text-center md:text-right mb-3">
                     <Badge variant="secondary" className="text-sm px-3 py-1">מצפנים משולבים</Badge>
+                    <h2 className="text-xl md:text-2xl font-bold text-foreground mt-1" data-testid="combined-anchor-title">
+                      {result.primaryAnchor.name} + {combinedSecond?.anchor.name}
+                    </h2>
                   </div>
                   <div className="flex flex-col md:flex-row items-center gap-6">
                     <div className="flex items-center gap-3 shrink-0">
@@ -763,36 +766,6 @@ export default function Results() {
                 </ResponsiveContainer>
               </div>
 
-              {/* All 8 anchors ranked */}
-              <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
-                {result.allAnchorsRanked.map((item, index) => {
-                  const Icon = anchorIconMap[item.anchor.id] || Wrench;
-                  const color = anchorColorMap[item.anchor.id] ?? primaryColor;
-                  return (
-                    <div
-                      key={item.anchor.id}
-                      className="flex items-center gap-2 p-2.5 rounded-md bg-muted/40"
-                      data-testid={`anchor-rank-card-${item.anchor.id}`}
-                    >
-                      <div
-                        className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${color}20` }}
-                      >
-                        <Icon className="w-3.5 h-3.5" style={{ color }} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-muted-foreground leading-none mb-0.5">#{index + 1}</p>
-                        <p className="text-xs font-medium text-foreground truncate">
-                          {item.anchor.name.replace('מצפן ', '')}
-                        </p>
-                      </div>
-                      <Badge variant="secondary" className="shrink-0 text-xs px-1.5">
-                        {item.score}
-                      </Badge>
-                    </div>
-                  );
-                })}
-              </div>
 
               {/* ── Inline AI Chat ── */}
               {chatOpen && (
