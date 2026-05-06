@@ -324,12 +324,16 @@ export default function Results() {
     return () => clearTimeout(timeout);
   }, [currentStep, insightsMutation.isPending, analysisPhase]);
 
-  // Trigger fade-in and welcome modal only when transitioning from analysis (not on cache-load)
+  // Trigger fade-in and welcome modal whenever results become ready
   useEffect(() => {
-    if (analysisPhase === "done" && !showResults) {
+    if (analysisPhase !== "done") return;
+    if (!showResults) {
       requestAnimationFrame(() => setShowResults(true));
-      setWelcomeModalOpen(true);
     }
+    // Give the page a moment to paint before opening the modal
+    const delay = showResults ? 500 : 50;
+    const t = setTimeout(() => setWelcomeModalOpen(true), delay);
+    return () => clearTimeout(t);
   }, [analysisPhase]);
 
   // Welcome message + scroll to top of chat when opened
