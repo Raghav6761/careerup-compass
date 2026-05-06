@@ -650,6 +650,9 @@ export default function Results() {
       <div className="container mx-auto px-4 pb-8">
         <div className="max-w-4xl mx-auto space-y-4">
 
+          {/* ── Radar + Score Bars (side by side on desktop) ── */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+
           {/* ── Radar Chart Card ── */}
           <Card>
             <CardHeader className="pb-2">
@@ -851,7 +854,7 @@ export default function Results() {
                       <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
                         <Icon className="w-3 h-3" style={{ color }} />
                       </div>
-                      <span className="text-sm text-foreground shrink-0 w-36 truncate text-right" data-testid={`score-bar-name-${item.anchor.id}`}>
+                      <span className="text-sm text-foreground shrink-0 w-24 truncate text-right" data-testid={`score-bar-name-${item.anchor.id}`}>
                         {item.anchor.name}
                       </span>
                       <div className="flex-1 bg-muted rounded-full h-2.5 overflow-hidden">
@@ -870,6 +873,8 @@ export default function Results() {
               </div>
             </CardContent>
           </Card>
+
+          </div>{/* end 2-col grid */}
 
           {/* ── AI Insights Card ── */}
           <Card data-testid="insights-card">
