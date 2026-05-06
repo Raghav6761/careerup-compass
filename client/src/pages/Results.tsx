@@ -522,24 +522,28 @@ export default function Results() {
       const pageEl = document.getElementById('results-page');
       if (!pageEl) return;
 
-      // Pin to 900px so the captured image fills the full A4 width without side margins
-      const prevWidth = pageEl.style.width;
-      const prevMaxWidth = pageEl.style.maxWidth;
-      pageEl.style.width = '900px';
-      pageEl.style.maxWidth = '900px';
-      // Allow layout to reflow before snapshot
+      // Clone off-screen so the visible page never jumps
+      const clone = pageEl.cloneNode(true) as HTMLElement;
+      clone.style.position = 'fixed';
+      clone.style.top = '0';
+      clone.style.left = '-9999px';
+      clone.style.width = '900px';
+      clone.style.maxWidth = '900px';
+      clone.style.zIndex = '-1';
+      document.body.appendChild(clone);
+
+      // Allow clone to lay out before snapshot
       await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
 
       let dataUrl: string;
       try {
-        dataUrl = await toJpeg(pageEl, {
+        dataUrl = await toJpeg(clone, {
           quality: 0.92,
           backgroundColor: '#ffffff',
           pixelRatio: 2,
         });
       } finally {
-        pageEl.style.width = prevWidth;
-        pageEl.style.maxWidth = prevMaxWidth;
+        document.body.removeChild(clone);
       }
 
       const img = new Image();
