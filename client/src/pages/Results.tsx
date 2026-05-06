@@ -522,39 +522,45 @@ export default function Results() {
       const pageEl = document.getElementById('results-page');
       if (!pageEl) return;
 
-      // Clone off-screen so the visible page never jumps
-      const clone = pageEl.cloneNode(true) as HTMLElement;
-      clone.style.position = 'fixed';
-      clone.style.top = '0';
-      clone.style.left = '-9999px';
-      clone.style.width = '900px';
-      clone.style.maxWidth = '900px';
-      clone.style.zIndex = '-1';
-      document.body.appendChild(clone);
+      const PIXEL_RATIO = 2;
 
-      // Allow clone to lay out before snapshot
-      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+      // Capture the real element — no DOM changes, no visual jump
+      const dataUrl = await toJpeg(pageEl, {
+        quality: 0.92,
+        backgroundColor: '#ffffff',
+        pixelRatio: PIXEL_RATIO,
+      });
 
-      let dataUrl: string;
-      try {
-        dataUrl = await toJpeg(clone, {
-          quality: 0.92,
-          backgroundColor: '#ffffff',
-          pixelRatio: 2,
-        });
-      } finally {
-        document.body.removeChild(clone);
-      }
+      // Find the actual content container to know how wide the content really is
+      const containerEl = pageEl.querySelector('.container') as HTMLElement | null;
+      const pageRect = pageEl.getBoundingClientRect();
+      const contentRect = (containerEl ?? pageEl).getBoundingClientRect();
+
+      // Calculate horizontal crop in image-pixel coordinates
+      const cropLeft  = Math.round((contentRect.left  - pageRect.left)  * PIXEL_RATIO);
+      const cropRight = Math.round((pageRect.right     - contentRect.right) * PIXEL_RATIO);
 
       const img = new Image();
       img.src = dataUrl;
       await new Promise(res => { img.onload = res; });
 
-      const pageW = 210; // A4 width in mm
-      const scaledH = img.height * (pageW / img.width);
+      const srcW = img.naturalWidth;
+      const srcH = img.naturalHeight;
+      const dstW = Math.max(1, srcW - cropLeft - cropRight);
 
+      // Draw cropped version onto an off-screen canvas
+      const canvas = document.createElement('canvas');
+      canvas.width  = dstW;
+      canvas.height = srcH;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, -cropLeft, 0);
+      const croppedUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+      // One long page sized to the cropped image
+      const pageW  = 210; // mm
+      const scaledH = srcH * (pageW / dstW);
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageW, scaledH] });
-      pdf.addImage(dataUrl, 'JPEG', 0, 0, pageW, scaledH);
+      pdf.addImage(croppedUrl, 'JPEG', 0, 0, pageW, scaledH);
       pdf.save('מצפן-הקריירה-תוצאות.pdf');
     } catch (err) {
       console.error('PDF export failed:', err);
