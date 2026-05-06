@@ -67,7 +67,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
 פרופיל המשתמש:
 - מצפן ראשי: ${context.primaryAnchorName}${context.secondaryAnchorName ? `\n- מצפן משני: ${context.secondaryAnchorName}` : ""}
-- ציוני כל המצפנים (מתוך 15): ${anchorProfileText}
+- ציוני כל המצפנים (מתוך 25): ${anchorProfileText}
 
 ענה תמיד בעברית. היה קצר, ברור וממוקד. אל תשתמש ב-markdown, כוכביות, קווים תחתונים, # או כל עיצוב טקסט אחר — טקסט רגיל בלבד.`;
 
@@ -147,7 +147,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
       const prompt = `אתה יועץ קריירה ישראלי מומחה המתמחה בתאוריית מצפני הקריירה של Edgar Schein.
 
-פרופיל מצפני קריירה (ציון מתוך 15): ${anchorProfile}
+פרופיל מצפני קריירה (ציון מתוך 25): ${anchorProfile}
 מצפן ראשי: ${primaryAnchorName}${secondaryAnchorName ? `\nמצפן משני: ${secondaryAnchorName}` : ""}
 ${personalSection}
 המשימה: צור 7 תובנות מקצועיות קצרות וממוקדות עבור אדם עם המצפן הראשי "${primaryAnchorName}".
