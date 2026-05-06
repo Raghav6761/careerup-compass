@@ -678,7 +678,7 @@ export default function Results() {
                     />
                     <PolarRadiusAxis
                       angle={90}
-                      domain={[0, 15]}
+                      domain={[0, 25]}
                       tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }}
                     />
                     <Tooltip
