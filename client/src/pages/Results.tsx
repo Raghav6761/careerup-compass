@@ -233,6 +233,20 @@ export default function Results() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const chatInputRowRef = useRef<HTMLDivElement | null>(null);
 
+  const [scoresChatOpen, setScoresChatOpen] = useState(false);
+  const [scoresChatMessages, setScoresChatMessages] = useState<Array<{ role: "user" | "model"; text: string }>>([]);
+  const [scoresChatInput, setScoresChatInput] = useState("");
+  const [scoresChatLoading, setScoresChatLoading] = useState(false);
+  const scoresChatEndRef = useRef<HTMLDivElement | null>(null);
+  const scoresChatInputRowRef = useRef<HTMLDivElement | null>(null);
+
+  const [insightsChatOpen, setInsightsChatOpen] = useState(false);
+  const [insightsChatMessages, setInsightsChatMessages] = useState<Array<{ role: "user" | "model"; text: string }>>([]);
+  const [insightsChatInput, setInsightsChatInput] = useState("");
+  const [insightsChatLoading, setInsightsChatLoading] = useState(false);
+  const insightsChatEndRef = useRef<HTMLDivElement | null>(null);
+  const insightsChatInputRowRef = useRef<HTMLDivElement | null>(null);
+
   // Only used for redirect when there is no stored data (state is already initialised above)
   useEffect(() => {
     const stored = localStorage.getItem('careerAnchorResults');
@@ -328,51 +342,50 @@ export default function Results() {
     }
   }, [chatOpen]);
 
-  const handleSendChat = async () => {
-    if (!chatInput.trim() || chatLoading || !result) return;
-    const userText = chatInput.trim();
-    const historyBeforeSend = chatMessages;
-    setChatMessages(prev => [...prev, { role: "user" as const, text: userText }]);
-    setChatInput("");
-    setChatLoading(true);
+  useEffect(() => {
+    if (scoresChatOpen) {
+      if (scoresChatMessages.length === 0) {
+        setScoresChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי ציוני המצפנים שלך. מה תרצה לדעת?" }]);
+      }
+      setTimeout(() => scoresChatInputRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    }
+  }, [scoresChatOpen]);
 
-    const streamingIndex = historyBeforeSend.length + 1;
-    setChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
+  useEffect(() => {
+    if (insightsChatOpen) {
+      if (insightsChatMessages.length === 0) {
+        setInsightsChatMessages([{ role: "model", text: "שלום! אני כאן לענות על שאלות לגבי התובנות בפרופיל שלך. מה תרצה לדעת?" }]);
+      }
+      setTimeout(() => insightsChatInputRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    }
+  }, [insightsChatOpen]);
 
+  type ChatMsg = { role: "user" | "model"; text: string };
+
+  const streamChat = async (
+    userText: string,
+    history: ChatMsg[],
+    setMsgs: (fn: (prev: ChatMsg[]) => ChatMsg[]) => void,
+    setLoading: (v: boolean) => void,
+    chatContext: object
+  ) => {
+    if (!result) return;
+    const streamingIndex = history.length + 1;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: userText,
-          history: historyBeforeSend,
-          context: {
-            anchorScores: result.anchorScores,
-            primaryAnchorId: result.primaryAnchor.id,
-            primaryAnchorName: result.primaryAnchor.name,
-            secondaryAnchorName: result.secondaryAnchor?.name,
-            allAnchorsRanked: result.allAnchorsRanked.map(item => ({
-              id: item.anchor.id,
-              name: item.anchor.name,
-              score: item.score,
-            })),
-          },
-        }),
+        body: JSON.stringify({ message: userText, history, context: chatContext }),
       });
-
       if (!res.ok || !res.body) {
-        setChatMessages(prev =>
-          prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m)
-        );
+        setMsgs(prev => prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m));
         return;
       }
-
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let accumulatedText = "";
       let streamDone = false;
-
       while (!streamDone) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -382,39 +395,72 @@ export default function Results() {
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
           const payload = line.slice(6).trim();
-          if (payload === "[DONE]") {
-            streamDone = true;
-            break;
-          }
+          if (payload === "[DONE]") { streamDone = true; break; }
           try {
             const parsed = JSON.parse(payload);
-            if (parsed.error) {
-              accumulatedText = "מצטערים, אירעה שגיאה. אנא נסה שוב.";
-              streamDone = true;
-            } else if (parsed.text) {
-              accumulatedText += parsed.text;
-            }
-            setChatMessages(prev =>
-              prev.map((m, i) => i === streamingIndex ? { ...m, text: accumulatedText } : m)
-            );
-          } catch {
-            // ignore malformed SSE lines
-          }
+            if (parsed.error) { accumulatedText = "מצטערים, אירעה שגיאה. אנא נסה שוב."; streamDone = true; }
+            else if (parsed.text) { accumulatedText += parsed.text; }
+            setMsgs(prev => prev.map((m, i) => i === streamingIndex ? { ...m, text: accumulatedText } : m));
+          } catch { /* ignore malformed SSE lines */ }
         }
       }
-
       if (!accumulatedText) {
-        setChatMessages(prev =>
-          prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, לא התקבלה תגובה." } : m)
-        );
+        setMsgs(prev => prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, לא התקבלה תגובה." } : m));
       }
     } catch {
-      setChatMessages(prev =>
-        prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m)
-      );
+      setMsgs(prev => prev.map((m, i) => i === streamingIndex ? { ...m, text: "מצטערים, אירעה שגיאה. אנא נסה שוב." } : m));
     } finally {
-      setChatLoading(false);
+      setLoading(false);
     }
+  };
+
+  const handleSendChat = async () => {
+    if (!chatInput.trim() || chatLoading || !result) return;
+    const userText = chatInput.trim();
+    const historyBeforeSend = chatMessages;
+    setChatMessages(prev => [...prev, { role: "user" as const, text: userText }]);
+    setChatInput("");
+    setChatLoading(true);
+    setChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
+    await streamChat(userText, historyBeforeSend, setChatMessages, setChatLoading, {
+      anchorScores: result.anchorScores,
+      primaryAnchorId: result.primaryAnchor.id,
+      primaryAnchorName: result.primaryAnchor.name,
+      secondaryAnchorName: result.secondaryAnchor?.name,
+      allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score })),
+    });
+  };
+
+  const handleSendScoresChat = async () => {
+    if (!scoresChatInput.trim() || scoresChatLoading || !result) return;
+    const userText = scoresChatInput.trim();
+    const historyBeforeSend = scoresChatMessages;
+    setScoresChatMessages(prev => [...prev, { role: "user" as const, text: userText }]);
+    setScoresChatInput("");
+    setScoresChatLoading(true);
+    setScoresChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
+    await streamChat(userText, historyBeforeSend, setScoresChatMessages, setScoresChatLoading, {
+      topic: "anchor_scores",
+      primaryAnchorName: result.primaryAnchor.name,
+      allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score, pct: getAnchorPct(item.score) })),
+    });
+  };
+
+  const handleSendInsightsChat = async () => {
+    if (!insightsChatInput.trim() || insightsChatLoading || !result) return;
+    const currentInsights = cachedInsights ?? insightsMutation.data?.insights ?? null;
+    const userText = insightsChatInput.trim();
+    const historyBeforeSend = insightsChatMessages;
+    setInsightsChatMessages(prev => [...prev, { role: "user" as const, text: userText }]);
+    setInsightsChatInput("");
+    setInsightsChatLoading(true);
+    setInsightsChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
+    await streamChat(userText, historyBeforeSend, setInsightsChatMessages, setInsightsChatLoading, {
+      topic: "anchor_insights",
+      primaryAnchorName: result.primaryAnchor.name,
+      insights: currentInsights,
+      allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score })),
+    });
   };
 
   if (!result) {
@@ -840,7 +886,47 @@ export default function Results() {
           {/* ── Score Bars Card ── */}
           <Card data-testid="score-bars-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-xl">ציוני כל העוגנים</CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-xl">ציוני כל העוגנים</CardTitle>
+                {scoresChatOpen ? (
+                  <Button variant="secondary" size="sm" onClick={() => setScoresChatOpen(false)} className="flex items-center gap-1.5 shrink-0 text-xs" data-testid="button-close-scores-chat">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    סגור שיחה
+                  </Button>
+                ) : (
+                  <button
+                    onClick={() => setScoresChatOpen(true)}
+                    data-testid="button-open-scores-chat"
+                    style={{
+                      display: "inline-flex", alignItems: "center",
+                      background: "linear-gradient(135deg, #2563eb 0%, #4f83f5 100%)",
+                      color: "white", borderRadius: "999px",
+                      padding: "6px 48px 6px 12px",
+                      fontSize: "12px", fontWeight: 800,
+                      fontFamily: "'Assistant', sans-serif",
+                      border: "none", cursor: "pointer",
+                      boxShadow: "0 3px 12px rgba(37,99,235,0.40)",
+                      gap: "6px", whiteSpace: "nowrap",
+                      direction: "ltr", lineHeight: 1.2, position: "relative", flexShrink: 0,
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                      <circle cx="9" cy="11" r="1" fill="white" stroke="none"/><circle cx="12" cy="11" r="1" fill="white" stroke="none"/><circle cx="15" cy="11" r="1" fill="white" stroke="none"/>
+                    </svg>
+                    <span style={{ direction: "rtl", unicodeBidi: "embed" }}>שוחח עם יועץ AI</span>
+                    <div style={{
+                      position: "absolute", right: -7, top: "50%", transform: "translateY(-50%)",
+                      width: 44, height: 44, borderRadius: "50%",
+                      border: "2px solid white", overflow: "hidden",
+                      background: "white", boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                      pointerEvents: "none",
+                    }}>
+                      <img src="/dolphin-advisor.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%", display: "block" }} />
+                    </div>
+                  </button>
+                )}
+              </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -871,6 +957,46 @@ export default function Results() {
                   );
                 })}
               </div>
+
+              {scoresChatOpen && (
+                <div className="mt-4 border-t border-border pt-4" data-testid="scores-inline-chat">
+                  <div className="flex flex-col gap-2 max-h-64 overflow-y-auto mb-3">
+                    {scoresChatMessages.map((msg, i) => {
+                      const isStreaming = scoresChatLoading && msg.role === "model" && i === scoresChatMessages.length - 1;
+                      return (
+                        <div key={i} className={cn("flex", msg.role === "user" ? "justify-start" : "justify-end")}>
+                          <div className={cn(
+                            "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                            msg.role === "user" ? "bg-primary/10 text-primary rounded-tr-sm" : "bg-muted text-foreground rounded-tl-sm"
+                          )}>
+                            {isStreaming && !msg.text ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                            ) : (
+                              <>{msg.text}{isStreaming && <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse ml-0.5 align-middle" />}</>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div ref={scoresChatEndRef} />
+                  </div>
+                  <div ref={scoresChatInputRowRef} className="flex gap-2">
+                    <Button size="icon" onClick={handleSendScoresChat} disabled={scoresChatLoading || !scoresChatInput.trim()} data-testid="button-send-scores-chat">
+                      <Send className="w-4 h-4" />
+                    </Button>
+                    <Input
+                      value={scoresChatInput}
+                      onChange={e => setScoresChatInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendScoresChat(); } }}
+                      placeholder="שאל על הציונים שלך..."
+                      className="flex-1 text-right"
+                      disabled={scoresChatLoading}
+                      dir="rtl"
+                      data-testid="input-scores-chat"
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -879,12 +1005,52 @@ export default function Results() {
           {/* ── AI Insights Card ── */}
           <Card data-testid="insights-card">
             <CardHeader className="pb-2">
-              <div className="flex items-center gap-2 mb-1">
-                <CardTitle className="text-xl">תובנות מעמיקות לפי הפרופיל שלך</CardTitle>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full" data-testid="badge-ai-insights">
-                  <Sparkles className="w-3 h-3" />
-                  <span>AI</span>
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <CardTitle className="text-xl">תובנות מעמיקות לפי הפרופיל שלך</CardTitle>
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full" data-testid="badge-ai-insights">
+                    <Sparkles className="w-3 h-3" />
+                    <span>AI</span>
+                  </div>
                 </div>
+                {insightsChatOpen ? (
+                  <Button variant="secondary" size="sm" onClick={() => setInsightsChatOpen(false)} className="flex items-center gap-1.5 shrink-0 text-xs" data-testid="button-close-insights-chat">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    סגור שיחה
+                  </Button>
+                ) : (
+                  <button
+                    onClick={() => setInsightsChatOpen(true)}
+                    data-testid="button-open-insights-chat"
+                    style={{
+                      display: "inline-flex", alignItems: "center",
+                      background: "linear-gradient(135deg, #2563eb 0%, #4f83f5 100%)",
+                      color: "white", borderRadius: "999px",
+                      padding: "6px 48px 6px 12px",
+                      fontSize: "12px", fontWeight: 800,
+                      fontFamily: "'Assistant', sans-serif",
+                      border: "none", cursor: "pointer",
+                      boxShadow: "0 3px 12px rgba(37,99,235,0.40)",
+                      gap: "6px", whiteSpace: "nowrap",
+                      direction: "ltr", lineHeight: 1.2, position: "relative", flexShrink: 0,
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                      <circle cx="9" cy="11" r="1" fill="white" stroke="none"/><circle cx="12" cy="11" r="1" fill="white" stroke="none"/><circle cx="15" cy="11" r="1" fill="white" stroke="none"/>
+                    </svg>
+                    <span style={{ direction: "rtl", unicodeBidi: "embed" }}>שוחח עם יועץ AI</span>
+                    <div style={{
+                      position: "absolute", right: -7, top: "50%", transform: "translateY(-50%)",
+                      width: 44, height: 44, borderRadius: "50%",
+                      border: "2px solid white", overflow: "hidden",
+                      background: "white", boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                      pointerEvents: "none",
+                    }}>
+                      <img src="/dolphin-advisor.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 10%", display: "block" }} />
+                    </div>
+                  </button>
+                )}
               </div>
               <p className="text-sm text-muted-foreground">
                 בהתבסס על המצפן הראשי שלך — {result.primaryAnchor.name}
@@ -951,6 +1117,46 @@ export default function Results() {
                   >
                     נסה שוב
                   </Button>
+                </div>
+              )}
+
+              {insightsChatOpen && (
+                <div className="mt-4 border-t border-border pt-4" data-testid="insights-inline-chat">
+                  <div className="flex flex-col gap-2 max-h-64 overflow-y-auto mb-3">
+                    {insightsChatMessages.map((msg, i) => {
+                      const isStreaming = insightsChatLoading && msg.role === "model" && i === insightsChatMessages.length - 1;
+                      return (
+                        <div key={i} className={cn("flex", msg.role === "user" ? "justify-start" : "justify-end")}>
+                          <div className={cn(
+                            "max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                            msg.role === "user" ? "bg-primary/10 text-primary rounded-tr-sm" : "bg-muted text-foreground rounded-tl-sm"
+                          )}>
+                            {isStreaming && !msg.text ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                            ) : (
+                              <>{msg.text}{isStreaming && <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse ml-0.5 align-middle" />}</>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    <div ref={insightsChatEndRef} />
+                  </div>
+                  <div ref={insightsChatInputRowRef} className="flex gap-2">
+                    <Button size="icon" onClick={handleSendInsightsChat} disabled={insightsChatLoading || !insightsChatInput.trim()} data-testid="button-send-insights-chat">
+                      <Send className="w-4 h-4" />
+                    </Button>
+                    <Input
+                      value={insightsChatInput}
+                      onChange={e => setInsightsChatInput(e.target.value)}
+                      onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSendInsightsChat(); } }}
+                      placeholder="שאל על התובנות שלך..."
+                      className="flex-1 text-right"
+                      disabled={insightsChatLoading}
+                      dir="rtl"
+                      data-testid="input-insights-chat"
+                    />
+                  </div>
                 </div>
               )}
             </CardContent>
