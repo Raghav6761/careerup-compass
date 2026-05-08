@@ -734,7 +734,7 @@ export default function Results() {
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-xl">פרופיל העוגנים שלך</CardTitle>
+                <CardTitle className="text-xl">פרופיל המצפנים שלך</CardTitle>
                 {chatOpen ? (
                   <Button
                     variant="secondary"
@@ -918,7 +918,7 @@ export default function Results() {
           <Card data-testid="score-bars-card">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-xl">ציוני כל העוגנים</CardTitle>
+                <CardTitle className="text-xl">ציוני כל המצפנים</CardTitle>
                 {scoresChatOpen ? (
                   <Button variant="secondary" size="sm" onClick={() => setScoresChatOpen(false)} className="flex items-center gap-1.5 shrink-0 text-xs" data-testid="button-close-scores-chat">
                     <MessageCircle className="w-3.5 h-3.5" />
@@ -971,8 +971,8 @@ export default function Results() {
                       <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
                         <Icon className="w-3 h-3" style={{ color }} />
                       </div>
-                      <span className="text-sm text-foreground shrink-0 w-24 truncate text-right" data-testid={`score-bar-name-${item.anchor.id}`}>
-                        {item.anchor.name}
+                      <span className="text-sm text-foreground w-36 text-right leading-snug" data-testid={`score-bar-name-${item.anchor.id}`}>
+                        {item.anchor.name.replace(/^מצפן /, '')}
                       </span>
                       <div className="flex-1 bg-muted rounded-full h-2.5 overflow-hidden">
                         <div
