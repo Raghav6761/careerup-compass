@@ -223,8 +223,9 @@ export default function Results() {
   const stepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastStepStartTimeRef = useRef<number | null>(null);
 
-  // Welcome modal only on first real analysis completion, not on every cache-load
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+  // Confetti only fires the very first time the report is seen
+  const [showConfetti, setShowConfetti] = useState(false);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<Array<{ role: "user" | "model"; text: string }>>([]);
@@ -329,6 +330,15 @@ export default function Results() {
     if (analysisPhase !== "done") return;
     if (!showResults) {
       requestAnimationFrame(() => setShowResults(true));
+    }
+    // Confetti only on the very first visit (tracked in localStorage)
+    const confettiKey = "careerConfettiShown";
+    const isFirstTime = !localStorage.getItem(confettiKey);
+    if (isFirstTime) {
+      localStorage.setItem(confettiKey, "1");
+      setShowConfetti(true);
+    } else {
+      setShowConfetti(false);
     }
     // Give the page a moment to paint before opening the modal
     const delay = showResults ? 500 : 50;
@@ -581,6 +591,7 @@ export default function Results() {
     <ResultsWelcomeModal
       open={welcomeModalOpen}
       onClose={() => setWelcomeModalOpen(false)}
+      showConfetti={showConfetti}
     />
     <div
       id="results-page"

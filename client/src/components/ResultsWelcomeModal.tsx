@@ -7,11 +7,12 @@ import dolphinImg from "@assets/Dolphin_1777809287984.png";
 interface ResultsWelcomeModalProps {
   open: boolean;
   onClose: () => void;
+  showConfetti?: boolean;
 }
 
-export default function ResultsWelcomeModal({ open, onClose }: ResultsWelcomeModalProps) {
+export default function ResultsWelcomeModal({ open, onClose, showConfetti = false }: ResultsWelcomeModalProps) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || !showConfetti) return;
 
     const fire = () => {
       confetti({
@@ -42,7 +43,7 @@ export default function ResultsWelcomeModal({ open, onClose }: ResultsWelcomeMod
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [open]);
+  }, [open, showConfetti]);
 
   if (!open) return null;
 
