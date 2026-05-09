@@ -49,8 +49,7 @@ export default function ResultsWelcomeModal({ open, onClose, showConfetti = fals
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      dir="rtl"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
       data-testid="welcome-modal-backdrop"
     >
       <div
@@ -61,6 +60,7 @@ export default function ResultsWelcomeModal({ open, onClose, showConfetti = fals
 
       <div
         className="relative z-10 w-full max-w-md mx-4 bg-background rounded-2xl shadow-2xl border border-border overflow-hidden"
+        dir="rtl"
         data-testid="welcome-modal"
         role="dialog"
         aria-modal="true"
