@@ -189,7 +189,12 @@ ${personalSection}
       let insights: Record<string, string>;
 
       try {
-        const cleaned = raw.replace(/^\uFEFF/, "").replace(/[""]/g, '"').trim();
+        const cleaned = raw
+          .replace(/^\uFEFF/, "")
+          .replace(/^```(?:json)?\s*/im, "")
+          .replace(/\s*```\s*$/m, "")
+          .replace(/[""]/g, '"')
+          .trim();
         insights = JSON.parse(cleaned);
       } catch {
         const match = raw.match(/\{[\s\S]*\}/);
