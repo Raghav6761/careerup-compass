@@ -29,6 +29,8 @@ import {
   getAnchorPct,
 } from "@/lib/careerAnchors";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@clerk/clerk-react";
+import { CENTRAL_API_URL } from "@/lib/auth";
 
 const anchorIconMap: Record<string, typeof Wrench> = {
   technical: Wrench,
@@ -211,6 +213,7 @@ function readInitialState() {
 
 export default function Results() {
   const [, setLocation] = useLocation();
+  const { isSignedIn, getToken } = useAuth();
 
   // Lazy initialisers so the first render never shows the analysis screen if cache exists
   const [result, setResult] = useState<QuestionnaireResult | null>(() => readInitialState()?.result ?? null);
@@ -283,6 +286,104 @@ export default function Results() {
     const profile = getUserProfile();
     insightsMutation.mutate({ anchorScores: result.anchorScores, userProfile: profile });
   }, [result, cachedInsights]);
+
+  // ── Persist the completed assessment to the central hub (auth + storage). ──
+  // Fires once the insights step has *settled* (success → row with insights;
+  // error/local-dev with no Gemini → row with null insights), so a missing AI
+  // layer never blocks the save. Deduped via a localStorage marker so a page
+  // refresh re-rendering an already-saved result never inserts a duplicate row.
+  const centralSavedRef = useRef(false);
+  useEffect(() => {
+    if (centralSavedRef.current) return;
+    if (!result || !isSignedIn) return;
+    if (insightsMutation.isPending) return;
+    const insightsSettled =
+      insightsMutation.status === "success" || insightsMutation.status === "error" || !!cachedInsights;
+    if (!insightsSettled) return; // idle + no cache = still waiting for the insights trigger
+
+    const profile = getUserProfile();
+    // status/goal/education/ageRange are required by the schema — skip the save
+    // for incomplete/preview states instead of sending a request that would 400.
+    if (!profile.status || !profile.goal || !profile.education || !profile.ageRange) return;
+
+    const saveHash = hashAnchorScores(result.anchorScores);
+    try {
+      if (localStorage.getItem("compassCentralSaved") === saveHash) {
+        centralSavedRef.current = true;
+        return;
+      }
+    } catch { /* ignore */ }
+
+    centralSavedRef.current = true;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token) {
+          centralSavedRef.current = false;
+          return;
+        }
+
+        let answers: Record<string, number> = {};
+        try {
+          answers = JSON.parse(localStorage.getItem("questionnaireProgress") || "{}").answers || {};
+        } catch { /* ignore */ }
+
+        const s = result.anchorScores;
+        const round = (n: number) => Math.round(n ?? 0); // a tie-breaker can make a score X.5
+        const tie = (result as { tieBreaker?: { used: boolean; anchorId: string | null } }).tieBreaker;
+        const ins = cachedInsights;
+
+        const payload = {
+          answers,
+          tieBreakerUsed: tie?.used ?? false,
+          tieBreakerAnchorId: tie?.anchorId ?? null,
+          scoreTechnical: round(s.technical),
+          scoreManagerial: round(s.managerial),
+          scoreAutonomy: round(s.autonomy),
+          scoreSecurity: round(s.security),
+          scoreEntrepreneurial: round(s.entrepreneurial),
+          scoreService: round(s.service),
+          scoreChallenge: round(s.challenge),
+          scoreLifestyle: round(s.lifestyle),
+          primaryAnchorId: result.primaryAnchor.id,
+          secondaryAnchorId: result.secondaryAnchor?.id ?? null,
+          isCombined: hasCombinedAnchors(result),
+          status: profile.status,
+          goal: profile.goal,
+          education: profile.education,
+          educationDetails: profile.educationDetails || null,
+          ageRange: profile.ageRange,
+          passions: profile.passions || null,
+          currentRole: profile.currentRole || null,
+          cvText: profile.cvText || null,
+          cvFileName: profile.cvFileName || null,
+          insightMostImportant: ins?.mostImportant ?? null,
+          insightNegotiation: ins?.negotiation ?? null,
+          insightPromotionType: ins?.promotionType ?? null,
+          insightOrgType: ins?.orgType ?? null,
+          insightCentralization: ins?.centralization ?? null,
+          insightWorkCulture: ins?.workCulture ?? null,
+          insightRedFlag: ins?.redFlag ?? null,
+          source: "careerup_web",
+        };
+
+        const resp = await fetch(`${CENTRAL_API_URL}/api/compass/results`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify(payload),
+        });
+        if (resp.ok) {
+          try { localStorage.setItem("compassCentralSaved", saveHash); } catch { /* ignore */ }
+        } else {
+          centralSavedRef.current = false; // allow a retry on a later settle/re-render
+        }
+      } catch (err) {
+        // Non-blocking: saving to the hub must never break the results UI.
+        console.warn("compass: central save failed", err);
+        centralSavedRef.current = false;
+      }
+    })();
+  }, [result, isSignedIn, insightsMutation.status, insightsMutation.isPending, cachedInsights, getToken]);
 
   // Advance through steps 0–5 on a timer; step 6 waits for the API
   useEffect(() => {

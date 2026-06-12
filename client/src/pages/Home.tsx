@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import { useAuth, useClerk } from "@clerk/clerk-react";
+import { redirectToHubSignIn, isProductionDomain } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
@@ -18,6 +20,18 @@ const anchorIcons = [
 
 export default function Home() {
   const [, setLocation] = useLocation();
+  const { isSignedIn } = useAuth();
+  const { openSignIn } = useClerk();
+
+  const handleStart = () => {
+    if (!isSignedIn) {
+      // Prod subdomains bounce to the hub's shared sign-in; localhost uses the modal.
+      if (isProductionDomain) redirectToHubSignIn();
+      else openSignIn();
+      return;
+    }
+    setLocation('/questionnaire');
+  };
 
   useEffect(() => {
     if (localStorage.getItem('careerAnchorResults')) {
@@ -46,12 +60,10 @@ export default function Home() {
               כלי הכוונה תעסוקתית מבוסס מחקר שיעזור לך להבין מה באמת מניע אותך בקריירה ולמצוא את המקצועות המתאימים לך ביותר.
             </p>
             
-            <Link href="/questionnaire">
-              <Button size="lg" className="gap-2 text-lg px-8 py-6" data-testid="button-start-questionnaire">
-                <span>התחל את השאלון</span>
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+            <Button size="lg" onClick={handleStart} className="gap-2 text-lg px-8 py-6" data-testid="button-start-questionnaire">
+              <span>התחל את השאלון</span>
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
             
             <p className="text-sm text-muted-foreground mt-4">
               40 שאלות קצרות - כ-7 דקות למילוי

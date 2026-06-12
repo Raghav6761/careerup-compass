@@ -96,8 +96,13 @@ export default function Questionnaire() {
     }
   };
 
-  const saveProgressAndNavigate = (result: ReturnType<typeof calculateResults>) => {
-    localStorage.setItem('careerAnchorResults', JSON.stringify(result));
+  const saveProgressAndNavigate = (
+    result: ReturnType<typeof calculateResults>,
+    tieBreaker: { used: boolean; anchorId: string | null } = { used: false, anchorId: null },
+  ) => {
+    // `tieBreaker` is persisted alongside the result so the central save (Results)
+    // can report tie_breaker_used / tie_breaker_anchor_id without re-deriving them.
+    localStorage.setItem('careerAnchorResults', JSON.stringify({ ...result, tieBreaker }));
     // Reset currentIndex to 0 so user can review from the start when returning
     localStorage.setItem(PROGRESS_KEY, JSON.stringify({
       answers,
@@ -131,7 +136,7 @@ export default function Questionnaire() {
     }
 
     const result = calculateResults(modifiedAnswers);
-    saveProgressAndNavigate(result);
+    saveProgressAndNavigate(result, { used: true, anchorId: selectedTieBreaker });
   };
 
   if (showTieBreaker) {
