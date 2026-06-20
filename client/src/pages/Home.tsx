@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth, useClerk } from "@clerk/clerk-react";
-import { redirectToHubSignIn, isProductionDomain } from "@/lib/auth";
+import { redirectToHubSignIn, isProductionDomain, CENTRAL_API_URL } from "@/lib/auth";
+import { calculateResults } from "@/lib/careerAnchors";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Target, Lightbulb, ArrowLeft, Users, Shield, Bird, Heart, Trophy, Scale, Wrench } from "lucide-react";
@@ -20,8 +21,9 @@ const anchorIcons = [
 
 export default function Home() {
   const [, setLocation] = useLocation();
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
   const { openSignIn } = useClerk();
+  const [hydrating, setHydrating] = useState(false);
 
   const handleStart = () => {
     if (!isSignedIn) {
@@ -34,10 +36,82 @@ export default function Home() {
   };
 
   useEffect(() => {
+    // Already have a local result → straight to the report.
     if (localStorage.getItem('careerAnchorResults')) {
       setLocation('/results');
+      return;
     }
-  }, [setLocation]);
+    // Cross-device: a signed-in user with no local result → pull their most recent
+    // saved assessment from the central hub, rebuild the local state the report reads
+    // (result, profile, answers, cached insights), then jump to the report — so a
+    // returning user sees their result even on a new browser/device.
+    if (!isLoaded || !isSignedIn) return;
+    let cancelled = false;
+    (async () => {
+      setHydrating(true);
+      try {
+        const token = await getToken();
+        if (!token || cancelled) return;
+        const res = await fetch(`${CENTRAL_API_URL}/api/compass/results/latest`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok || cancelled) return;
+        const { result: row } = await res.json();
+        if (cancelled || !row) return;
+
+        const computed = calculateResults((row.answers ?? {}) as Record<string, number>);
+        const scores = computed.anchorScores;
+        const hash = Object.keys(scores).sort().map((k) => `${k}:${scores[k]}`).join(',');
+
+        localStorage.setItem('careerAnchorResults', JSON.stringify({
+          ...computed,
+          tieBreaker: { used: row.tieBreakerUsed ?? false, anchorId: row.tieBreakerAnchorId ?? null },
+        }));
+        localStorage.setItem('userProfile', JSON.stringify({
+          status: row.status, goal: row.goal, education: row.education,
+          educationDetails: row.educationDetails ?? '', ageRange: row.ageRange,
+          passions: row.passions ?? '', currentRole: row.currentRole ?? '',
+          cvText: row.cvText ?? '', cvFileName: row.cvFileName ?? '',
+        }));
+        localStorage.setItem('questionnaireProgress', JSON.stringify({ answers: row.answers ?? {} }));
+
+        // Seed the AI-insights cache so the report shows the saved insights instantly
+        // (no re-run). Only when the hub actually has them (null in local-dev / no-AI).
+        const insights = {
+          mostImportant: row.insightMostImportant,
+          negotiation: row.insightNegotiation,
+          promotionType: row.insightPromotionType,
+          orgType: row.insightOrgType,
+          centralization: row.insightCentralization,
+          workCulture: row.insightWorkCulture,
+          redFlag: row.insightRedFlag,
+        };
+        if (Object.values(insights).every((v) => v != null)) {
+          localStorage.setItem('careerInsightsCache', JSON.stringify({ hash, insights }));
+        }
+        // Mark as already-saved so the report doesn't re-POST it to the hub.
+        localStorage.setItem('compassCentralSaved', hash);
+
+        if (!cancelled) setLocation('/results');
+      } catch (err) {
+        console.warn('[compass] hub hydrate error:', err);
+      } finally {
+        if (!cancelled) setHydrating(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isSignedIn, setLocation]);
+
+  if (hydrating) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background" dir="rtl">
+        <p className="text-lg text-muted-foreground">טוען את התוצאות שלך...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
