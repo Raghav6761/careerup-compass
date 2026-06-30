@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useAuth, useClerk, UserButton } from "@clerk/clerk-react";
 import { CENTRAL_API_URL, isProductionDomain, redirectToHubSignIn } from "@/lib/auth";
+import ConnectWhatsAppModal, { shouldShowWhatsappPrompt } from "@/components/ConnectWhatsAppModal";
 
 /**
  * Hard access gate — wraps the entire tool. Nobody sees the app until they are
@@ -18,7 +19,7 @@ type DeniedReason = "inactive" | "expired" | "not_found" | "error";
 type GateState =
   | { status: "loading" }
   | { status: "unauthenticated" }
-  | { status: "authorized" }
+  | { status: "authorized"; whatsappLinked: boolean }
   | { status: "denied"; reason: DeniedReason };
 
 const DENIED_TEXT: Record<DeniedReason, { title: string; body: string }> = {
@@ -61,6 +62,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const { openSignIn, signOut } = useClerk();
   const [state, setState] = useState<GateState>({ status: "loading" });
+  const [showWaModal, setShowWaModal] = useState(false);
 
   const startSignIn = useCallback(() => {
     // Prod subdomains bounce to the hub's shared sign-in; localhost uses the modal.
@@ -99,7 +101,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         }
         const data = await res.json();
         if (data.isActive && !data.isExpired) {
-          setState({ status: "authorized" });
+          setState({ status: "authorized", whatsappLinked: !!data.whatsappLinked });
         } else {
           setState({ status: "denied", reason: data.isExpired ? "expired" : "inactive" });
         }
@@ -112,6 +114,13 @@ export default function AccessGate({ children }: { children: ReactNode }) {
     };
   }, [isLoaded, isSignedIn, getToken]);
 
+  // Once authorized, nudge unlinked users to connect WhatsApp (unless recently dismissed).
+  useEffect(() => {
+    if (state.status === "authorized" && !state.whatsappLinked && shouldShowWhatsappPrompt()) {
+      setShowWaModal(true);
+    }
+  }, [state]);
+
   if (state.status === "authorized") {
     return (
       <>
@@ -121,6 +130,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
         <div className="fixed top-5 left-6 z-50">
           <UserButton afterSignOutUrl={window.location.origin} />
         </div>
+        {showWaModal && <ConnectWhatsAppModal onClose={() => setShowWaModal(false)} />}
       </>
     );
   }
