@@ -77,14 +77,6 @@ export default function ConnectWhatsAppModal({ onClose }: { onClose: () => void 
     };
   }, [getToken]);
 
-  // deepLink is pre-fetched, so this open is synchronous → never popup-blocked.
-  const handleOpen = () => {
-    if (!deepLink) return;
-    window.open(deepLink, "_blank");
-    snoozePrompt();
-    onClose();
-  };
-
   const handleLater = () => {
     snoozePrompt();
     onClose();
@@ -134,12 +126,18 @@ export default function ConnectWhatsAppModal({ onClose }: { onClose: () => void 
           )}
 
           {deepLink && (
-            <button
-              onClick={handleOpen}
-              className="w-full px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:opacity-90 transition-opacity mb-2"
+            <a
+              href={deepLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                snoozePrompt();
+                onClose();
+              }}
+              className="block w-full px-6 py-3 bg-green-600 text-white rounded-xl font-semibold hover:opacity-90 transition-opacity mb-2 text-center"
             >
-              פתחו ב-WhatsApp בטלפון זה
-            </button>
+              פתחו ב-WhatsApp
+            </a>
           )}
           <button
             onClick={handleLater}
