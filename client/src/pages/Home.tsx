@@ -36,8 +36,13 @@ export default function Home() {
   };
 
   useEffect(() => {
-    // Already have a local result → straight to the report.
+    // Already have a local result → straight to the report,
+    // unless the user explicitly navigated here from the results page.
     if (localStorage.getItem('careerAnchorResults')) {
+      if (sessionStorage.getItem('stayOnHome')) {
+        sessionStorage.removeItem('stayOnHome');
+        return;
+      }
       setLocation('/results');
       return;
     }

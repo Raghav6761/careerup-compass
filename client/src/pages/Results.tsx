@@ -712,12 +712,11 @@ export default function Results() {
           </div>
 
           <div className="flex items-center justify-between mb-4">
-            <Link href="/" className="no-print">
-              <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
-                <Home className="w-4 h-4" />
-                <span>דף הבית</span>
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" className="gap-2 no-print" data-testid="button-back-home"
+              onClick={() => { sessionStorage.setItem('stayOnHome', '1'); setLocation('/'); }}>
+              <Home className="w-4 h-4" />
+              <span>דף הבית</span>
+            </Button>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={isExportingPDF} className="gap-2" data-testid="button-export-pdf">
                 {isExportingPDF ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
