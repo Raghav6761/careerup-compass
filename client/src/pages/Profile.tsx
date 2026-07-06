@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
+import { useAuth } from "@clerk/clerk-react";
+import { CENTRAL_API_URL } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -24,6 +26,40 @@ interface UserProfile {
 }
 
 const EDUCATION_WITH_DETAILS = ["תעודה / הנדסאי", "בלימודים", "תואר ראשון", "תואר שני ומעלה"];
+
+// Career Lab stores English enum codes; Compass's Select values are the Hebrew display
+// strings. These map Lab codes → the EXACT Compass Select values so a preloaded value
+// matches a <SelectItem> (an unmapped/mismatched value would render the dropdown blank).
+// Note `to_freelance`: Compass wording ("לעבוד…/פרילנס") differs from Lab's label, so it
+// is mapped explicitly rather than copied from Lab.
+const LAB_ROLE_TO_COMPASS: Record<string, string> = {
+  entry: "מתחיל/ת בשוק העבודה",
+  student: "סטודנט/ית",
+  experienced: "בעל/ת ניסיון",
+  management: "בתפקיד ניהולי",
+};
+const LAB_GOAL_TO_COMPASS: Record<string, string> = {
+  leverage: "להתקדם בתחום הנוכחי",
+  pivot: "כניסה לתחום חדש או שינוי קריירה",
+  to_freelance: "לעבוד משכיר לעצמאי/פרילנס",
+  to_employed: "לעבור מעצמאי לשכר",
+  hybrid: "להיות גם שכיר וגם עצמאי בו זמנית",
+};
+const LAB_EDU_TO_COMPASS: Record<string, string> = {
+  none: "ללא תואר",
+  certificate: "תעודה / הנדסאי",
+  student: "בלימודים",
+  bachelor: "תואר ראשון",
+  master: "תואר שני ומעלה",
+};
+const LAB_AGE_TO_COMPASS: Record<string, string> = {
+  under25: "עד 25",
+  "26-35": "26–35",
+  "36-45": "36–45",
+  "46-55": "46–55",
+  "56-65": "56–65",
+  over65: "מעל 65",
+};
 
 async function extractTextFromFile(file: File): Promise<string> {
   const ext = file.name.split(".").pop()?.toLowerCase();
@@ -66,6 +102,7 @@ async function extractTextFromFile(file: File): Promise<string> {
 
 export default function Profile() {
   const [, setLocation] = useLocation();
+  const { getToken } = useAuth();
 
   const [status, setStatus] = useState("");
   const [goal, setGoal] = useState("");
@@ -102,6 +139,47 @@ export default function Profile() {
       setLocation("/questionnaire");
     }
   }, [setLocation]);
+
+  // Preload the user's Career Lab "about you" answers into any fields they haven't already
+  // filled (localStorage / manual input always win). Lab stores English enum codes →
+  // mapped to the exact Hebrew Select values above. Fails silently: Compass still works if
+  // the user never did the Lab, isn't reachable, or the request fails.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token || cancelled) return;
+        const res = await fetch(`${CENTRAL_API_URL}/api/lab/sessions/latest`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok || cancelled) return;
+        const { session: s } = (await res.json()) as {
+          session: Record<string, string | null> | null;
+        };
+        if (!s || cancelled) return;
+
+        // Only fill an empty field; never clobber a localStorage/user-entered value.
+        const keep = (v: string) => (prev: string) => prev || v;
+        if (s.roleStatus && LAB_ROLE_TO_COMPASS[s.roleStatus]) setStatus(keep(LAB_ROLE_TO_COMPASS[s.roleStatus]));
+        if (s.careerGoal && LAB_GOAL_TO_COMPASS[s.careerGoal]) setGoal(keep(LAB_GOAL_TO_COMPASS[s.careerGoal]));
+        if (s.education && LAB_EDU_TO_COMPASS[s.education]) setEducation(keep(LAB_EDU_TO_COMPASS[s.education]));
+        if (s.educationDetail) setEducationDetails(keep(s.educationDetail));
+        if (s.ageRange && LAB_AGE_TO_COMPASS[s.ageRange]) setAgeRange(keep(LAB_AGE_TO_COMPASS[s.ageRange]));
+        if (s.passions) setPassions(keep(s.passions));
+        if (s.freeText) setCurrentRole(keep(s.freeText));
+        if (s.cvText) {
+          setCvText(keep(s.cvText));
+          setCvFileName(keep("קורות חיים (מהמעבדה)"));
+        }
+      } catch {
+        // ignore — Compass works without Lab data
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
 
   const showEducationDetails = EDUCATION_WITH_DETAILS.includes(education);
 
