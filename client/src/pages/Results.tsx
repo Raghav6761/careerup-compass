@@ -555,9 +555,11 @@ export default function Results() {
     setScoresChatLoading(true);
     setScoresChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
     await streamChat(userText, historyBeforeSend, setScoresChatMessages, setScoresChatLoading, {
-      topic: "anchor_scores",
+      anchorScores: result.anchorScores,
+      primaryAnchorId: result.primaryAnchor.id,
       primaryAnchorName: result.primaryAnchor.name,
-      allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score, pct: getAnchorPct(item.score) })),
+      secondaryAnchorName: result.secondaryAnchor?.name,
+      allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score })),
     });
   };
 
@@ -571,9 +573,10 @@ export default function Results() {
     setInsightsChatLoading(true);
     setInsightsChatMessages(prev => [...prev, { role: "model" as const, text: "" }]);
     await streamChat(userText, historyBeforeSend, setInsightsChatMessages, setInsightsChatLoading, {
-      topic: "anchor_insights",
+      anchorScores: result.anchorScores,
+      primaryAnchorId: result.primaryAnchor.id,
       primaryAnchorName: result.primaryAnchor.name,
-      insights: currentInsights,
+      secondaryAnchorName: result.secondaryAnchor?.name,
       allAnchorsRanked: result.allAnchorsRanked.map(item => ({ id: item.anchor.id, name: item.anchor.name, score: item.score })),
     });
   };
