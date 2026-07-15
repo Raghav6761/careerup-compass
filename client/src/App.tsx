@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AccessGate from "@/components/AccessGate";
+import AccessibilityWidget from "@/components/AccessibilityWidget";
 import Home from "@/pages/Home";
 import Questionnaire from "@/pages/Questionnaire";
 import Profile from "@/pages/Profile";
@@ -29,6 +30,7 @@ function App() {
         <Toaster />
         <AccessGate>
           <Router />
+          <AccessibilityWidget />
         </AccessGate>
       </TooltipProvider>
     </QueryClientProvider>
