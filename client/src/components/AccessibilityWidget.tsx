@@ -68,17 +68,17 @@ export default function AccessibilityWidget() {
         .a11y-high-contrast.a11y-grayscale { filter: contrast(1.5) grayscale(1); }
       `}</style>
 
-      {/* Sticky trigger button */}
+      {/* Sticky trigger button — tab shape anchored to left edge */}
       <button
         onClick={() => setOpen(v => !v)}
         aria-label="הגדרות נגישות"
         data-testid="button-accessibility-toggle"
-        style={{ zIndex: 9999 }}
-        className="fixed left-4 bottom-6 w-12 h-12 rounded-full bg-[#1e2a3b] text-white shadow-lg flex items-center justify-center hover:bg-[#2d3f57] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        style={{ zIndex: 9999, borderRadius: "0 12px 12px 0" }}
+        className="fixed left-0 top-1/2 -translate-y-1/2 w-12 h-16 bg-[#1e2a3b] text-white shadow-lg flex items-center justify-center hover:bg-[#2d3f57] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         <Accessibility className="w-6 h-6" />
         {activeCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute top-2 right-1 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">
             {activeCount}
           </span>
         )}
@@ -89,7 +89,7 @@ export default function AccessibilityWidget() {
         <div
           dir="rtl"
           style={{ zIndex: 9998 }}
-          className="fixed left-4 bottom-20 w-72 rounded-2xl shadow-2xl overflow-hidden border border-border bg-background"
+          className="fixed left-14 top-1/2 -translate-y-1/2 w-72 rounded-2xl shadow-2xl overflow-hidden border border-border bg-background"
           data-testid="panel-accessibility"
         >
           {/* Header */}
