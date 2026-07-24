@@ -445,15 +445,15 @@ export default function Results() {
     if (!showResults) {
       requestAnimationFrame(() => setShowResults(true));
     }
-    // Confetti only on the very first visit (tracked in localStorage)
+    // Welcome modal + confetti only on the very first visit (tracked in localStorage)
     const confettiKey = "careerConfettiShown";
     const isFirstTime = !localStorage.getItem(confettiKey);
-    if (isFirstTime) {
-      localStorage.setItem(confettiKey, "1");
-      setShowConfetti(true);
-    } else {
+    if (!isFirstTime) {
       setShowConfetti(false);
+      return;
     }
+    localStorage.setItem(confettiKey, "1");
+    setShowConfetti(true);
     // Give the page a moment to paint before opening the modal
     const delay = showResults ? 500 : 50;
     const t = setTimeout(() => setWelcomeModalOpen(true), delay);
