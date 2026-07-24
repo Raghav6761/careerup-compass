@@ -1,0 +1,1 @@
+- [AI endpoint auth](ai-endpoint-auth.md) — no Clerk secret here; paid endpoints must verify tokens via the central hub with requireActiveAccess, dev skips, fail closed.

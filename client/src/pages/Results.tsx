@@ -28,7 +28,6 @@ import {
   hasCombinedAnchors,
   getAnchorPct,
 } from "@/lib/careerAnchors";
-import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@clerk/clerk-react";
 import { CENTRAL_API_URL } from "@/lib/auth";
 
@@ -266,7 +265,21 @@ export default function Results() {
 
   const insightsMutation = useMutation({
     mutationFn: async (data: { anchorScores: Record<string, number>; userProfile?: object }) => {
-      const res = await apiRequest("POST", "/api/anchor-insights", data);
+      let authToken: string | null = null;
+      try { authToken = await getToken(); } catch { /* not signed in */ }
+      const res = await fetch("/api/anchor-insights", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const text = (await res.text()) || res.statusText;
+        throw new Error(`${res.status}: ${text}`);
+      }
       return res.json() as Promise<{ insights: AnchorInsights }>;
     },
     onSuccess: (data, variables) => {
@@ -487,9 +500,14 @@ export default function Results() {
     if (!result) return;
     const streamingIndex = history.length + 1;
     try {
+      let authToken: string | null = null;
+      try { authToken = await getToken(); } catch { /* not signed in */ }
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
         body: JSON.stringify({ message: userText, history, context: chatContext }),
       });
       if (!res.ok || !res.body) {

@@ -22,14 +22,14 @@ const ANCHOR_NAMES_HE: Record<string, string> = {
 
 
 const userProfileSchema = z.object({
-  status: z.string().optional(),
-  goal: z.string().optional(),
-  education: z.string().optional(),
-  educationDetails: z.string().optional(),
-  ageRange: z.string().optional(),
-  passions: z.string().optional(),
-  currentRole: z.string().optional(),
-  cvText: z.string().optional(),
+  status: z.string().max(200).optional(),
+  goal: z.string().max(200).optional(),
+  education: z.string().max(200).optional(),
+  educationDetails: z.string().max(2000).optional(),
+  ageRange: z.string().max(100).optional(),
+  passions: z.string().max(4000).optional(),
+  currentRole: z.string().max(4000).optional(),
+  cvText: z.string().transform(s => s.slice(0, 30000)).optional(),
 }).optional();
 
 const requestSchema = z.object({
@@ -39,19 +39,107 @@ const requestSchema = z.object({
 
 
 const chatRequestSchema = z.object({
-  message: z.string().min(1),
-  history: z.array(z.object({ role: z.enum(["user", "model"]), text: z.string() })).default([]),
+  message: z.string().min(1).max(4000),
+  history: z.array(z.object({ role: z.enum(["user", "model"]), text: z.string().transform(s => s.slice(0, 8000)) })).transform(h => h.slice(-60)).default([]),
   context: z.object({
     anchorScores: z.record(z.string(), z.number()),
-    primaryAnchorId: z.string(),
-    primaryAnchorName: z.string(),
-    secondaryAnchorName: z.string().optional(),
-    allAnchorsRanked: z.array(z.object({ id: z.string(), name: z.string(), score: z.number() })),
+    primaryAnchorId: z.string().max(100),
+    primaryAnchorName: z.string().max(200),
+    secondaryAnchorName: z.string().max(200).optional(),
+    allAnchorsRanked: z.array(z.object({ id: z.string().max(100), name: z.string().max(200), score: z.number() })).max(20),
   }),
 });
 
+// ── Server-side access control for the AI endpoints ───────────────────────
+// The UI is gated by AccessGate (Clerk + central hub), but the API itself must
+// also verify the caller. We delegate verification to the same central hub the
+// client uses (GET /api/user/me with the Clerk Bearer token) and require an
+// ACTIVE, non-expired account. Results are cached in-memory per token so a
+// chat session doesn't hammer the hub. Skipped in local development, where no
+// hub is running.
+const IS_DEV = process.env.NODE_ENV !== "production";
+const CENTRAL_API_URL = process.env.CENTRAL_API_URL || "https://lgn.careerup.co.il";
+
+const ACCESS_OK_TTL_MS = 5 * 60_000;
+const ACCESS_DENIED_TTL_MS = 60_000;
+const accessCache = new Map<string, { ok: boolean; expires: number }>();
+
+function pruneAccessCache() {
+  if (accessCache.size <= 2000) return;
+  const now = Date.now();
+  accessCache.forEach((v, k) => {
+    if (v.expires <= now) accessCache.delete(k);
+  });
+  // Still oversized (unlikely) → drop oldest entries.
+  if (accessCache.size > 2000) {
+    const keys = Array.from(accessCache.keys());
+    for (const k of keys) {
+      accessCache.delete(k);
+      if (accessCache.size <= 1000) break;
+    }
+  }
+}
+
+// Simple in-memory sliding-window rate limiter keyed by token.
+const rateBuckets = new Map<string, number[]>();
+function isRateLimited(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const bucket = (rateBuckets.get(key) ?? []).filter(t => now - t < windowMs);
+  if (bucket.length >= limit) {
+    rateBuckets.set(key, bucket);
+    return true;
+  }
+  bucket.push(now);
+  rateBuckets.set(key, bucket);
+  if (rateBuckets.size > 5000) rateBuckets.clear(); // safety valve
+  return false;
+}
+
+function requireActiveAccess(limit: number, windowMs: number) {
+  return async (req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
+    if (IS_DEV) return next(); // local dev has no hub; UI is still gated by Clerk
+
+    const auth = req.headers.authorization;
+    if (!auth || !auth.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    const token = auth.slice(7);
+
+    if (isRateLimited(token, limit, windowMs)) {
+      return res.status(429).json({ error: "Too many requests" });
+    }
+
+    const cached = accessCache.get(token);
+    if (cached && cached.expires > Date.now()) {
+      if (cached.ok) return next();
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    try {
+      const hubRes = await fetch(`${CENTRAL_API_URL}/api/user/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!hubRes.ok) {
+        accessCache.set(token, { ok: false, expires: Date.now() + ACCESS_DENIED_TTL_MS });
+        pruneAccessCache();
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      const data = await hubRes.json();
+      const ok = !!data.isActive && !data.isExpired;
+      accessCache.set(token, { ok, expires: Date.now() + (ok ? ACCESS_OK_TTL_MS : ACCESS_DENIED_TTL_MS) });
+      pruneAccessCache();
+      if (!ok) return res.status(401).json({ error: "Unauthorized" });
+      return next();
+    } catch (err) {
+      // Fail closed: if the hub is unreachable we do not serve AI requests.
+      console.error("[access] hub verification failed:", err);
+      return res.status(503).json({ error: "Access verification unavailable" });
+    }
+  };
+}
+
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
-  app.post("/api/chat", async (req, res) => {
+  app.post("/api/chat", requireActiveAccess(30, 5 * 60_000), async (req, res) => {
     const body = chatRequestSchema.safeParse(req.body);
     if (!body.success) {
       return res.status(400).json({ error: "Invalid request body" });
@@ -109,7 +197,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     }
   });
 
-  app.post("/api/anchor-insights", async (req, res) => {
+  app.post("/api/anchor-insights", requireActiveAccess(10, 10 * 60_000), async (req, res) => {
     const body = requestSchema.safeParse(req.body);
     if (!body.success) {
       return res.status(400).json({ error: "Invalid request body" });
