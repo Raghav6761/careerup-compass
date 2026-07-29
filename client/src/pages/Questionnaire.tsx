@@ -1,3 +1,4 @@
+import TutorialVideoButton from "@/components/TutorialVideoButton";
 import { useState, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -209,14 +210,20 @@ export default function Questionnaire() {
           <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
         </div>
 
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/">
-            <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
-              <Home className="w-4 h-4" />
-              <span>חזרה לדף הבית</span>
-            </Button>
-          </Link>
-          <span className="text-sm text-muted-foreground">
+        <div className="grid grid-cols-3 items-center mb-6">
+          <div className="justify-self-start">
+            <Link href="/">
+              <Button variant="ghost" size="sm" className="gap-2" data-testid="button-back-home">
+                <Home className="w-4 h-4" />
+                <span className="hidden sm:inline">חזרה לדף הבית</span>
+                <span className="sm:hidden">דף הבית</span>
+              </Button>
+            </Link>
+          </div>
+          <div className="justify-self-center">
+            <TutorialVideoButton />
+          </div>
+          <span className="text-sm text-muted-foreground justify-self-end">
             {answeredCount} / {totalQuestions} שאלות
           </span>
         </div>

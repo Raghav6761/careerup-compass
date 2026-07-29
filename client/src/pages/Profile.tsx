@@ -1,3 +1,4 @@
+import TutorialVideoButton from "@/components/TutorialVideoButton";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@clerk/clerk-react";
@@ -225,8 +226,12 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background py-8 px-4" dir="rtl" data-testid="page-profile">
       <div className="max-w-2xl mx-auto">
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-3">
           <img src={logoSrc} alt="מצפן הקריירה" className="h-9 md:h-11 w-auto" />
+        </div>
+
+        <div className="flex justify-center mb-6">
+          <TutorialVideoButton />
         </div>
 
         <div className="text-center mb-8">

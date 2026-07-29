@@ -1,3 +1,4 @@
+import TutorialVideoButton from "@/components/TutorialVideoButton";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, Link } from "wouter";
 import ResultsWelcomeModal from "@/components/ResultsWelcomeModal";
@@ -725,8 +726,14 @@ export default function Results() {
       {/* ── Header ── */}
       <div className="py-4 px-4">
         <div id="pdf-content" className="relative max-w-4xl mx-auto">
-          <div className="flex justify-center mb-4">
-            <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
+          <div className="grid grid-cols-3 items-center mb-4">
+            <div className="justify-self-start">
+              <img src={logoSrc} alt="CareerUp" className="h-9 md:h-11 w-auto" data-testid="img-logo" />
+            </div>
+            <div className="justify-self-center no-print">
+              <TutorialVideoButton />
+            </div>
+            <div />
           </div>
 
           <div className="flex items-center justify-between mb-4">

@@ -1,3 +1,4 @@
+import TutorialVideoButton from "@/components/TutorialVideoButton";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth, useClerk } from "@clerk/clerk-react";
@@ -125,8 +126,12 @@ export default function Home() {
         <div className="relative container mx-auto px-4 py-6 md:py-8">
           <div className="max-w-4xl mx-auto text-center">
             
-            <div className="flex justify-center mb-6">
+            <div className="flex justify-center mb-4">
               <img src={logoSrc} alt="CareerUp" className="h-10 md:h-12 w-auto" data-testid="img-logo" />
+            </div>
+
+            <div className="flex justify-center mb-6">
+              <TutorialVideoButton autoOpen />
             </div>
             
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 leading-tight">
