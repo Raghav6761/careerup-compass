@@ -255,7 +255,11 @@ ${personalSection}
         model: "gemini-2.5-flash",
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         config: {
-          maxOutputTokens: 2048,
+          maxOutputTokens: 8192,
+          // gemini-2.5-flash is a thinking model whose thinking tokens count
+          // against maxOutputTokens. This is a simple phrasing task — disable
+          // thinking so the budget goes entirely to the JSON output (also faster).
+          thinkingConfig: { thinkingBudget: 0 },
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -274,23 +278,24 @@ ${personalSection}
       });
 
       const raw = response.text ?? "";
-      let insights: Record<string, string>;
+      const finishReason = response.candidates?.[0]?.finishReason ?? "UNKNOWN";
 
+      if (!raw.trim()) {
+        throw new Error(`Empty Gemini response (finishReason: ${finishReason})`);
+      }
+
+      let insights: Record<string, string>;
       try {
+        // With responseMimeType: "application/json" + responseSchema the model
+        // returns raw JSON; only strip a BOM / stray code fences defensively.
         const cleaned = raw
           .replace(/^\uFEFF/, "")
           .replace(/^```(?:json)?\s*/im, "")
           .replace(/\s*```\s*$/m, "")
-          .replace(/[""]/g, '"')
           .trim();
         insights = JSON.parse(cleaned);
       } catch {
-        const match = raw.match(/\{[\s\S]*\}/);
-        if (match) {
-          insights = JSON.parse(match[0]);
-        } else {
-          throw new Error("Could not parse Gemini response");
-        }
+        throw new Error(`Could not parse Gemini response (finishReason: ${finishReason}, length: ${raw.length})`);
       }
 
       res.json({ insights });
