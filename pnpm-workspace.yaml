@@ -1,0 +1,7 @@
+allowBuilds:
+  '@clerk/shared': true
+  '@google/genai': true
+  bufferutil: true
+  core-js: true
+  esbuild: true
+  protobufjs: true
